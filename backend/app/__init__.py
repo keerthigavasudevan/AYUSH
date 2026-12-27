@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, request
 
 from app.config import Config
 from app.extensions import db, jwt, migrate
@@ -31,4 +31,25 @@ def create_app(test_config: dict | None = None) -> Flask:
     from app.cli import register_cli_commands
 
     register_cli_commands(app)
+
+    allowed_origins = {
+        origin.strip().rstrip("/")
+        for origin in app.config["CORS_ALLOWED_ORIGINS"].split(",")
+        if origin.strip()
+    }
+
+    @app.after_request
+    def add_cors_headers(response):
+        origin = request.headers.get("Origin")
+        if origin in allowed_origins:
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Methods"] = (
+                "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+            )
+            response.headers["Access-Control-Allow-Headers"] = (
+                "Authorization, Content-Type"
+            )
+            response.headers.add("Vary", "Origin")
+        return response
+
     return app

@@ -175,8 +175,10 @@ manager for real patient data.
 
 ## Run locally in VS Code (PowerShell)
 
-Use Python 3.10 or newer. Create/use a MySQL database and user, then from the
-`backend` folder:
+Use Python 3.10 or newer. Your MySQL connector should provide `DATABASE_URL`
+in the `mysql+pymysql://...` format. If the connector has already created the
+target database, you do not need to create another one. From the `backend`
+folder:
 
 ```powershell
 py -m venv .venv
@@ -184,16 +186,23 @@ py -m venv .venv
 py -m pip install -r requirements.txt
 $env:DATABASE_URL = "mysql+pymysql://ayush_user:your-password@localhost:3306/ayush"
 $env:JWT_SECRET_KEY = (([guid]::NewGuid().ToString("N")) + ([guid]::NewGuid().ToString("N")))
-flask --app run:app db init
-flask --app run:app db migrate -m "Initial AYUSH backend schema"
 flask --app run:app db upgrade
 flask --app run:app create-staff
 py run.py
 ```
 
-`db init` is a one-time command for a new workspace. For later model changes,
-run only `flask --app run:app db migrate -m "Describe schema change"` and
+If your connector already sets `DATABASE_URL`, do not replace it with the
+example value above. `db upgrade` creates/updates the application's tables in
+the connected database. For later model changes, run
+`flask --app run:app db migrate -m "Describe schema change"` and
 `flask --app run:app db upgrade`.
+
+Serve the frontend from the repository root with VS Code Live Server, using
+port `5500`. The backend allows `http://127.0.0.1:5500` and
+`http://localhost:5500` by default; set `CORS_ALLOWED_ORIGINS` if your
+frontend uses another origin. The login page calls the backend login APIs.
+Dashboard screens are still static placeholders and need endpoint-specific
+frontend work before their forms and data display are live.
 
 Review and commit the generated migration files before deploying. Keep the
 signing key private and stable across backend instances; use HTTPS and a

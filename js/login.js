@@ -1,33 +1,63 @@
 
-document.getElementById("loginForm").addEventListener("submit", function(event) {
+const API_BASE_URL = "http://127.0.0.1:5000/api/v1";
 
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
     event.preventDefault();
 
     const role = document.getElementById("role").value;
-    const name = document.getElementById("name").value.trim();
-    const userId = document.getElementById("userId").value.trim();
+    const username = document.getElementById("userId").value.trim();
     const password = document.getElementById("password").value;
-
-    if (!role || !name || !userId || !password) {
-        alert("Please fill all the required fields.");
+    if (!["patient", "doctor", "staff"].includes(role)) {
+        alert("Please select a supported account role.");
         return;
     }
 
-    // Navigate according to selected role
-    if (role === "patient") {
+    const loginPath = role === "patient" ? "/auth/patient/login" : "/auth/login";
 
-        window.location.href = "patient-profile.html";
-
-    } 
-    else if (role === "doctor") {
-
-        window.location.href = "doctor-dashboard.html";
-
-    } 
-    else if (role === "staff") {
-
-        window.location.href = "staff-dashboard.html";
-
+    if (!role || !username || !password) {
+        alert("Please enter your role, username, and password.");
+        return;
     }
 
+    let response;
+    try {
+        response = await fetch(API_BASE_URL + loginPath, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password }),
+        });
+    } catch {
+        alert("Cannot reach the backend. Check that it is running and CORS is configured.");
+        return;
+    }
+
+    let result;
+    try {
+        result = await response.json();
+    } catch {
+        alert("The backend returned an invalid response.");
+        return;
+    }
+
+    if (!response.ok) {
+        alert(result.error || "Login failed. Check your username and password.");
+        return;
+    }
+
+    const accountRole = role === "patient" ? "patient" : result.role;
+    const dashboard = {
+        patient: "patient-dashboard.html",
+        doctor: "doctor-dashboard.html",
+        admin: "staff-dashboard.html",
+        receptionist: "staff-dashboard.html",
+        pharmacy: "staff-dashboard.html",
+    }[accountRole];
+    if (!dashboard) {
+        alert("The backend returned an unsupported account role.");
+        return;
+    }
+
+    sessionStorage.setItem("ayush_access_token", result.access_token);
+    sessionStorage.setItem("ayush_role", accountRole);
+    window.location.href = dashboard;
 });
