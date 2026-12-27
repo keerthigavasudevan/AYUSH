@@ -1,5 +1,13 @@
+<<<<<<< HEAD
 .env
 .venv/
 __pycache__/
 *.py[cod]
 instance/
+=======
+.env
+.venv/
+__pycache__/
+*.py[cod]
+instance/
+>>>>>>> 24234a175d308693e0cbaeccbf2afe932f2e2767

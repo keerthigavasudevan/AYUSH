@@ -1,6 +1,14 @@
+<<<<<<< HEAD
 Flask>=3.0,<4.0
 Flask-JWT-Extended>=4.6,<5.0
 Flask-Migrate>=4.0,<5.0
 Flask-SQLAlchemy>=3.1,<4.0
 PyMySQL>=1.1,<2.0
 python-dotenv>=1.0,<2.0
+=======
+Flask>=3.0,<4.0
+Flask-JWT-Extended>=4.6,<5.0
+Flask-Migrate>=4.0,<5.0
+Flask-SQLAlchemy>=3.1,<4.0
+PyMySQL>=1.1,<2.0
+>>>>>>> 24234a175d308693e0cbaeccbf2afe932f2e2767

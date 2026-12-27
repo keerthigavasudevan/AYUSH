@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AYUSH | Doctor Dashboard</title>
+    <link rel="stylesheet" href="css/doctor-dashboard.css">
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <img src="images/ayush-logo.png" alt="AYUSH Logo">
+        </div>
+
+        <nav>
+            <a href="#dashboard" class="active">Dashboard</a>
+            <a href="#patient">Current Patient</a>
+            <a href="#history">Medical History</a>
+            <a href="#summary">AI Health Summary</a>
+            <a href="#consultation">Consultation</a>
+        </nav>
+
+        <a href="login.html" class="logout">Logout</a>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="dashboard">
+
+        <header class="topbar">
+            <div>
+                <h2>Doctor Dashboard</h2>
+                <p>Welcome back, Dr. Doctor</p>
+            </div>
+            <div class="doctor-profile">
+                <span>👨‍⚕️</span>
+                <div>
+                    <strong>Doctor</strong>
+                    <small>Medical Practitioner</small>
+                </div>
+            </div>
+        </header>
+
+        <!-- Patient Status -->
+        <section class="welcome-card">
+            <div>
+                <h2>Current Patient</h2>
+                <p>Patient details of today's consultation</p>
+            </div>
+            <span class="status">Waiting for Consultation</span>
+        </section>
+
+        <!-- Patient Details -->
+        <section class="section" id="patient">
+            <h2>Patient Information</h2>
+
+            <div class="patient-card">
+                <div class="patient-avatar">👤</div>
+
+                <div class="patient-info">
+                    <h3>Sample Patient</h3>
+                    <p>Patient ID: AYU001</p>
+                    <p>Age: 25 Years</p>
+                    <p>Gender: Not specified</p>
+                    <p>Blood Group: Not added</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Medical History -->
+        <section class="section" id="history">
+            <h2>Medical History</h2>
+
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>Existing Conditions</h3>
+                    <p>No information available</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>Known Allergies</h3>
+                    <p>No information available</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>Previous Surgeries</h3>
+                    <p>No information available</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>Current Medications</h3>
+                    <p>No information available</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI Health Summary -->
+        <section class="section" id="summary">
+            <h2>AI Health Summary</h2>
+
+            <div class="summary-card">
+                <h3>Patient Health Overview</h3>
+                <p>
+                    AI-generated health summary will appear here
+                    after patient information is processed.
+                </p>
+                <span class="note">
+                    AI summary is for doctor assistance and
+                    requires medical verification.
+                </span>
+            </div>
+        </section>
+
+        <!-- Consultation -->
+        <section class="section" id="consultation">
+            <h2>Consultation</h2>
+
+            <div class="consultation-card">
+                <label for="notes">Doctor's Consultation Notes</label>
+                <textarea id="notes"
+                    placeholder="Enter consultation notes..."></textarea>
+
+                <label for="diagnosis">Diagnosis</label>
+                <input type="text" id="diagnosis"
+                    placeholder="Enter diagnosis">
+
+                <label for="prescription">Prescription</label>
+                <textarea id="prescription"
+                    placeholder="Enter prescription details..."></textarea>
+
+                <button type="button">Save Consultation</button>
+            </div>
+        </section>
+
+        <footer>
+            <p>© 2026 AYUSH – Connected Healthcare</p>
+        </footer>
+
+    </main>
+
+</body>
+</html>

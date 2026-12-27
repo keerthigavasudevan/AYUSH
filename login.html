@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AYUSH | Login</title>
+
+    <!-- Login CSS -->
+    <link rel="stylesheet" href="css/login.css">
+
+</head>
+
+<body>
+
+    <div class="login-page">
+
+        <!-- Left Side -->
+        <div class="login-left">
+<a href="index.html" class="logo">
+    <img src="images/ayush-logo.png"
+         alt="AYUSH Connected Healthcare Logo">
+</a>
+
+            <div class="welcome-content">
+
+                <span class="welcome-tag">
+                    CONNECTED HEALTHCARE
+                </span>
+
+                <h1>
+                    Welcome Back to
+                    <span>AYUSH</span>
+                </h1>
+
+                <p>
+                    One Patient. One Medical History.
+                    Connected Healthcare.
+                </p>
+
+                <div class="health-visual">
+                    <div class="health-symbol">✚</div>
+                    <div class="health-circle"></div>
+                    <div class="health-circle second"></div>
+                </div>
+
+            </div>
+
+            <p class="left-footer">
+                Your Health. Your Records. Your Control.
+            </p>
+
+        </div>
+
+
+        <!-- Right Side -->
+        <div class="login-right">
+
+            <div class="login-card">
+
+                <div class="login-heading">
+
+                    <h2>Login to AYUSH</h2>
+
+                    <p>
+                        Enter your details to access your account.
+                    </p>
+
+                </div>
+
+
+                <!-- Login Form -->
+                <form id="loginForm">
+
+                    <!-- Role -->
+                    <div class="form-group">
+
+                        <label for="role">Select Your Role</label>
+
+                        <select id="role" required>
+
+                            <option value="">Choose your role</option>
+                            <option value="patient">Patient</option>
+                            <option value="doctor">Doctor</option>
+                            <option value="staff">Hospital Staff</option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- Name -->
+                    <div class="form-group">
+
+                        <label for="name">Full Name</label>
+
+                        <input
+                            type="text"
+                            id="name"
+                            placeholder="Enter your full name"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- User ID -->
+                    <div class="form-group">
+
+                        <label for="userId">User ID</label>
+
+                        <input
+                            type="text"
+                            id="userId"
+                            placeholder="Enter your registered ID"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- Password -->
+                    <div class="form-group">
+
+                        <label for="password">Password</label>
+
+                        <input
+                            type="password"
+                            id="password"
+                            placeholder="Enter your password"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- Forgot Password -->
+                    <div class="forgot-password">
+                        <a href="#">Forgot Password?</a>
+                    </div>
+
+
+                    <!-- Login Button -->
+                    <button type="submit" class="login-submit">
+                        Login
+                    </button>
+
+                </form>
+
+
+                <div class="login-bottom">
+
+                    <p>
+                        New to AYUSH?
+                        <a href="index.html">Contact your administrator</a>
+                    </p>
+
+                    <a href="index.html" class="back-home">
+                        ← Back to Home
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="js/login.js"></script>
+
+</body>
+</html>
