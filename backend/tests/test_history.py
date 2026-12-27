@@ -269,6 +269,96 @@ class HistoryIntakeApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.get_json(), {"error": "invalid_severity"})
 
+    def test_doctor_can_generate_correct_and_verify_extractive_summary(self):
+        intake_id = self._start_intake().get_json()["intake_id"]
+        self.client.post(
+            "/api/v1/history-intakes/" + intake_id + "/responses",
+            json={
+                "category": "chief_complaint",
+                "input_mode": "text",
+                "original_response": "Chest pain for two hours",
+            },
+            headers=self.receptionist_headers,
+        )
+        self.client.post(
+            "/api/v1/history-intakes/" + intake_id + "/submit",
+            headers=self.receptionist_headers,
+        )
+
+        generated = self.client.post(
+            "/api/v1/history-intakes/" + intake_id + "/summary",
+            headers=self.doctor_headers,
+        )
+        corrected = self.client.patch(
+            "/api/v1/history-intakes/" + intake_id + "/summary",
+            json={
+                "corrected_summary": "The patient reports chest pain lasting two hours.",
+                "status": "verified",
+            },
+            headers=self.doctor_headers,
+        )
+        fetched = self.client.get(
+            "/api/v1/history-intakes/" + intake_id + "/summary",
+            headers=self.doctor_headers,
+        )
+
+        self.assertEqual(generated.status_code, 201)
+        self.assertIn("Chest pain for two hours", generated.get_json()["summary_text"])
+        self.assertEqual(corrected.status_code, 200)
+        self.assertEqual(corrected.get_json()["status"], "verified")
+        self.assertEqual(corrected.get_json()["verified_by"], self.doctor_id)
+        self.assertEqual(fetched.status_code, 200)
+        self.assertEqual(
+            fetched.get_json()["display_summary"],
+            "The patient reports chest pain lasting two hours.",
+        )
+
+    def test_summary_requires_submit_and_superseded_access_consent(self):
+        old_intake_id = self._start_intake().get_json()["intake_id"]
+
+        unsubmitted = self.client.post(
+            "/api/v1/history-intakes/" + old_intake_id + "/summary",
+            headers=self.doctor_headers,
+        )
+        self.assertEqual(unsubmitted.status_code, 409)
+
+        self.client.post(
+            "/api/v1/history-intakes/" + old_intake_id + "/submit",
+            headers=self.receptionist_headers,
+        )
+        self._start_intake()
+        superseded = self.client.post(
+            "/api/v1/history-intakes/" + old_intake_id + "/summary",
+            headers=self.doctor_headers,
+        )
+        self.assertEqual(superseded.status_code, 403)
+
+    def test_warning_sign_evaluation_creates_reviewable_red_alert(self):
+        intake_id = self._start_intake().get_json()["intake_id"]
+        self.client.post(
+            "/api/v1/history-intakes/" + intake_id + "/responses",
+            json={
+                "category": "current_symptom",
+                "input_mode": "text",
+                "original_response": "I have severe chest pressure and cannot breathe.",
+            },
+            headers=self.receptionist_headers,
+        )
+        submitted = self.client.post(
+            "/api/v1/history-intakes/" + intake_id + "/submit",
+            headers=self.receptionist_headers,
+        )
+        evaluated = self.client.post(
+            "/api/v1/history-intakes/" + intake_id + "/warning-signs/evaluate",
+            headers=self.doctor_headers,
+        )
+
+        self.assertEqual(submitted.status_code, 200)
+        self.assertEqual(evaluated.status_code, 201)
+        self.assertGreaterEqual(evaluated.get_json()["count"], 2)
+        alerts = evaluated.get_json()["warning_signs"]
+        self.assertTrue(any(alert["severity"] == "red" for alert in alerts))
+
 
 if __name__ == "__main__":
     unittest.main()

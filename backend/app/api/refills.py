@@ -1,12 +1,15 @@
 import math
+import secrets
 from datetime import date, datetime, timedelta, timezone
 
 from flask import Blueprint, g, jsonify, request
 from sqlalchemy import func
+from werkzeug.security import generate_password_hash
 
 from app.extensions import db
 from app.models import (
     AdherenceRecord,
+    PatientDeliveryAddress,
     PatientGuardian,
     Patient,
     PharmacyInventory,
@@ -14,9 +17,10 @@ from app.models import (
     PrescriptionRevision,
     RefillNotification,
     RefillSchedule,
+    RefillShipment,
     RefillTrackingEvent,
 )
-from app.security import roles_required
+from app.security import guardian_required, roles_required
 from app.services.refills import recalculate_prescription
 
 refills_blueprint = Blueprint("refills", __name__)
@@ -90,7 +94,14 @@ def register_patient_guardian(patient_id):
     if patient is None:
         return jsonify({"error": "patient_not_found"}), 404
     payload = request.get_json(silent=True)
-    if not isinstance(payload, dict) or set(payload) != {"full_name", "relationship"}:
+    if not isinstance(payload, dict) or set(payload) - {
+        "full_name",
+        "relationship",
+        "portal_username",
+        "portal_password",
+    }:
+        return jsonify({"error": "invalid_request"}), 400
+    if "full_name" not in payload or "relationship" not in payload:
         return jsonify({"error": "invalid_request"}), 400
     full_name = payload["full_name"]
     relationship = payload["relationship"]
@@ -99,10 +110,32 @@ def register_patient_guardian(patient_id):
     if not isinstance(relationship, str) or not relationship.strip() or len(relationship.strip()) > 80:
         return jsonify({"error": "invalid_relationship"}), 400
 
+    portal_username = payload.get("portal_username")
+    portal_password = payload.get("portal_password")
+    portal_active = False
+    if "portal_username" in payload or "portal_password" in payload:
+        if (
+            not isinstance(portal_username, str)
+            or not portal_username.strip()
+            or len(portal_username.strip()) > 80
+            or not isinstance(portal_password, str)
+            or len(portal_password) < 12
+        ):
+            return jsonify({"error": "invalid_guardian_portal_credentials"}), 400
+        portal_username = portal_username.strip().lower()
+        if PatientGuardian.query.filter_by(portal_username=portal_username).first():
+            return jsonify({"error": "guardian_portal_username_exists"}), 409
+        portal_active = True
+
     guardian = PatientGuardian(
         patient_id=patient.id,
         full_name=full_name.strip(),
         relationship=relationship.strip(),
+        portal_username=portal_username,
+        portal_password_hash=generate_password_hash(portal_password)
+        if portal_active
+        else None,
+        portal_active=portal_active,
         authorization_verified_by=g.current_staff_user.id,
     )
     db.session.add(guardian)
@@ -115,6 +148,7 @@ def register_patient_guardian(patient_id):
                 "full_name": guardian.full_name,
                 "relationship": guardian.relationship,
                 "is_authorized": guardian.is_authorized,
+                "portal_active": guardian.portal_active,
             }
         ),
         201,
@@ -135,6 +169,7 @@ def update_guardian_authorization(guardian_id):
     guardian.is_authorized = payload["is_authorized"]
     guardian.authorization_verified_by = g.current_staff_user.id
     if not guardian.is_authorized:
+        guardian.portal_active = False
         queued_notifications = RefillNotification.query.filter_by(
             guardian_id=guardian.id, status="queued"
         ).all()
@@ -701,6 +736,240 @@ def set_refill_notification_recipient(schedule_id):
         ),
         200,
     )
+
+
+@refills_blueprint.get("/guardian/refills")
+@guardian_required
+def list_guardian_refills():
+    guardian = g.current_guardian
+    schedules = (
+        RefillSchedule.query.join(Prescription)
+        .filter(Prescription.patient_id == guardian.patient_id)
+        .order_by(RefillSchedule.scheduled_for.asc())
+        .all()
+    )
+    return jsonify(
+        {
+            "patient_id": guardian.patient_id,
+            "refills": [_serialize_schedule(item) for item in schedules],
+        }
+    ), 200
+
+
+@refills_blueprint.post("/guardian/refills/<string:schedule_id>/confirmation")
+@guardian_required
+def guardian_confirm_refill(schedule_id):
+    schedule, error_response = _schedule_or_404(schedule_id)
+    if error_response:
+        return error_response
+    prescription = db.session.get(Prescription, schedule.prescription_id)
+    if prescription.patient_id != g.current_guardian.patient_id:
+        return jsonify({"error": "refill_not_found"}), 404
+    if schedule.status != "pending":
+        return jsonify({"error": "refill_not_awaiting_confirmation"}), 409
+
+    schedule.confirmed_by_name = g.current_guardian.full_name
+    schedule.confirmation_type = "guardian"
+    schedule.guardian_authorization_checked = True
+    schedule.confirmed_by_guardian_id = g.current_guardian.id
+    schedule.confirmed_at = datetime.now(timezone.utc)
+    schedule.confirmation_recorded_by = None
+    schedule.status = "confirmed"
+    db.session.add(
+        RefillTrackingEvent(
+            schedule_id=schedule.id,
+            status="confirmed",
+            note="Guardian confirmed refill through guardian portal.",
+            recorded_by=g.current_guardian.authorization_verified_by,
+        )
+    )
+    db.session.commit()
+    return jsonify(_serialize_schedule(schedule)), 200
+
+
+@refills_blueprint.get("/guardian/delivery-address")
+@guardian_required
+def get_guardian_delivery_address():
+    address = (
+        PatientDeliveryAddress.query.filter_by(
+            patient_id=g.current_guardian.patient_id,
+            is_active=True,
+        )
+        .order_by(PatientDeliveryAddress.updated_at.desc())
+        .first()
+    )
+    if address is None:
+        return jsonify({"error": "delivery_address_not_found"}), 404
+    return jsonify(
+        {
+            "address_id": address.id,
+            "recipient_name": address.recipient_name,
+            "line1": address.line1,
+            "line2": address.line2,
+            "city": address.city,
+            "state": address.state,
+            "postal_code": address.postal_code,
+            "country": address.country,
+            "is_active": address.is_active,
+        }
+    ), 200
+
+
+@refills_blueprint.put("/guardian/delivery-address")
+@guardian_required
+def update_guardian_delivery_address():
+    payload = request.get_json(silent=True)
+    required = {
+        "recipient_name",
+        "line1",
+        "city",
+        "state",
+        "postal_code",
+        "country",
+    }
+    if not isinstance(payload, dict) or set(payload) - required - {"line2"}:
+        return jsonify({"error": "invalid_request"}), 400
+    if not required.issubset(payload):
+        return jsonify({"error": "invalid_request"}), 400
+
+    text_fields = {
+        "recipient_name": 160,
+        "line1": 200,
+        "line2": 200,
+        "city": 100,
+        "state": 100,
+        "postal_code": 20,
+        "country": 100,
+    }
+    values = {}
+    for field, maximum in text_fields.items():
+        value = payload.get(field)
+        if field in ("line2",) and value is None:
+            values[field] = None
+            continue
+        if not isinstance(value, str) or not value.strip() or len(value.strip()) > maximum:
+            return jsonify({"error": "invalid_" + field}), 400
+        values[field] = value.strip()
+
+    address = (
+        PatientDeliveryAddress.query.filter_by(
+            patient_id=g.current_guardian.patient_id,
+            is_active=True,
+        )
+        .first()
+    )
+    if address is None:
+        address = PatientDeliveryAddress(
+            patient_id=g.current_guardian.patient_id,
+            **values,
+        )
+        db.session.add(address)
+    else:
+        for field, value in values.items():
+            setattr(address, field, value)
+    db.session.commit()
+    return jsonify(
+        {
+            "address_id": address.id,
+            "recipient_name": address.recipient_name,
+            "line1": address.line1,
+            "line2": address.line2,
+            "city": address.city,
+            "state": address.state,
+            "postal_code": address.postal_code,
+            "country": address.country,
+            "is_active": address.is_active,
+        }
+    ), 200
+
+
+@refills_blueprint.post("/refills/<string:schedule_id>/shipment")
+@roles_required("pharmacy")
+def create_simulated_shipment(schedule_id):
+    schedule, error_response = _schedule_or_404(schedule_id)
+    if error_response:
+        return error_response
+    if schedule.status not in ("processing", "shipped"):
+        return jsonify({"error": "refill_not_ready_for_shipment"}), 409
+    prescription = db.session.get(Prescription, schedule.prescription_id)
+    address = (
+        PatientDeliveryAddress.query.filter_by(
+            patient_id=prescription.patient_id,
+            is_active=True,
+        )
+        .order_by(PatientDeliveryAddress.updated_at.desc())
+        .first()
+    )
+    if address is None:
+        return jsonify({"error": "delivery_address_required"}), 409
+
+    shipment = RefillShipment.query.filter_by(schedule_id=schedule.id).first()
+    if shipment is None:
+        shipment = RefillShipment(
+            schedule_id=schedule.id,
+            address_id=address.id,
+            tracking_number="SIM-" + secrets.token_hex(6).upper(),
+            carrier="simulated",
+            created_by=g.current_staff_user.id,
+        )
+        db.session.add(shipment)
+        db.session.flush()
+    return jsonify(
+        {
+            "shipment_id": shipment.id,
+            "refill_id": schedule.id,
+            "carrier": shipment.carrier,
+            "tracking_number": shipment.tracking_number,
+            "status": shipment.status,
+        }
+    ), 201
+
+
+@refills_blueprint.patch("/shipments/<int:shipment_id>")
+@roles_required("pharmacy")
+def update_simulated_shipment(shipment_id):
+    shipment = db.session.get(RefillShipment, shipment_id)
+    if shipment is None:
+        return jsonify({"error": "shipment_not_found"}), 404
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or set(payload) != {"status"}:
+        return jsonify({"error": "invalid_request"}), 400
+    next_status = payload["status"]
+    if next_status not in ("in_transit", "delivered", "cancelled"):
+        return jsonify({"error": "invalid_shipment_status"}), 400
+
+    schedule = db.session.get(RefillSchedule, shipment.schedule_id)
+    if schedule.pharmacy_user_id != g.current_staff_user.id:
+        return jsonify({"error": "refill_owned_by_another_pharmacy"}), 403
+    shipment.status = next_status
+    if next_status == "in_transit":
+        schedule.status = "shipped"
+        schedule.tracking_number = shipment.tracking_number
+    elif next_status == "delivered":
+        schedule.status = "delivered"
+        schedule.tracking_number = shipment.tracking_number
+        prescription = db.session.get(Prescription, schedule.prescription_id)
+        recalculate_prescription(prescription)
+    else:
+        schedule.status = "processing"
+    db.session.add(
+        RefillTrackingEvent(
+            schedule_id=schedule.id,
+            status="shipment_" + next_status,
+            note="Simulated carrier status update.",
+            recorded_by=g.current_staff_user.id,
+        )
+    )
+    db.session.commit()
+    return jsonify(
+        {
+            "shipment_id": shipment.id,
+            "refill_id": schedule.id,
+            "carrier": shipment.carrier,
+            "tracking_number": shipment.tracking_number,
+            "status": shipment.status,
+        }
+    ), 200
 
 
 @refills_blueprint.get("/pharmacy/inventory")

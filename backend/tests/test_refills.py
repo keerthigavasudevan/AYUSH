@@ -6,7 +6,7 @@ from werkzeug.security import generate_password_hash
 
 from app import create_app
 from app.extensions import db
-from app.models import Patient, StaffUser
+from app.models import Patient, RefillNotification, StaffUser
 
 
 class RefillApiTests(unittest.TestCase):
@@ -281,6 +281,94 @@ class RefillApiTests(unittest.TestCase):
         self.assertEqual(guardian.status_code, 201)
         self.assertEqual(confirmed.status_code, 200)
         self.assertEqual(confirmed.get_json()["confirmation_type"], "guardian")
+
+    def test_guardian_portal_can_confirm_address_and_create_shipment(self):
+        prescription_data = self._create_prescription(authorized_refills=1)
+        refill_id = prescription_data["prediction"]["refill_id"]
+        guardian = self.client.post(
+            "/api/v1/patients/{}/guardians".format(self.patient.id),
+            json={
+                "full_name": "Uma Sharma",
+                "relationship": "parent",
+                "portal_username": "uma.guardian",
+                "portal_password": "guardian-password-12",
+            },
+            headers=self.doctor_headers,
+        )
+        self.assertEqual(guardian.status_code, 201)
+
+        login = self.client.post(
+            "/api/v1/auth/guardian/login",
+            json={
+                "username": "UMA.GUARDIAN",
+                "password": "guardian-password-12",
+            },
+        )
+        self.assertEqual(login.status_code, 200)
+        guardian_headers = {
+            "Authorization": "Bearer " + login.get_json()["access_token"]
+        }
+
+        address = self.client.put(
+            "/api/v1/guardian/delivery-address",
+            json={
+                "recipient_name": "Uma Sharma",
+                "line1": "12 Care Street",
+                "city": "Hyderabad",
+                "state": "Telangana",
+                "postal_code": "500001",
+                "country": "India",
+            },
+            headers=guardian_headers,
+        )
+        confirmed = self.client.post(
+            "/api/v1/guardian/refills/{}/confirmation".format(refill_id),
+            headers=guardian_headers,
+        )
+        self.assertEqual(address.status_code, 200)
+        self.assertEqual(confirmed.status_code, 200)
+
+        self.client.put(
+            "/api/v1/pharmacy/inventory",
+            json={"medicine_name": "Ayush Tablets", "quantity_on_hand": 60},
+            headers=self.pharmacy_headers,
+        )
+        verified = self.client.post(
+            "/api/v1/refills/{}/verify-prescription".format(refill_id),
+            headers=self.pharmacy_headers,
+        )
+        processing = self.client.post(
+            "/api/v1/refills/{}/process".format(refill_id),
+            headers=self.pharmacy_headers,
+        )
+        shipment = self.client.post(
+            "/api/v1/refills/{}/shipment".format(refill_id),
+            headers=self.pharmacy_headers,
+        )
+        delivered = self.client.patch(
+            "/api/v1/shipments/{}".format(shipment.get_json()["shipment_id"]),
+            json={"status": "delivered"},
+            headers=self.pharmacy_headers,
+        )
+
+        self.assertEqual(verified.status_code, 200)
+        self.assertEqual(processing.status_code, 200)
+        self.assertEqual(shipment.status_code, 201)
+        self.assertTrue(shipment.get_json()["tracking_number"].startswith("SIM-"))
+        self.assertEqual(delivered.status_code, 200)
+        self.assertEqual(delivered.get_json()["status"], "delivered")
+
+    def test_console_notification_command_delivers_due_outbox_events(self):
+        prescription_data = self._create_prescription()
+        self.assertIsNotNone(prescription_data["prediction"]["refill_id"])
+        notification = RefillNotification.query.first()
+        notification.deliver_after = date.today()
+        db.session.commit()
+        runner = self.app.test_cli_runner()
+        result = runner.invoke(args=["deliver-refill-notifications"])
+
+        self.assertEqual(result.exit_code, 0)
+        self.assertIn("Refill notifications delivered: 1", result.output)
 
 
 if __name__ == "__main__":

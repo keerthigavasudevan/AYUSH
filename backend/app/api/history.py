@@ -5,12 +5,15 @@ from flask import Blueprint, g, jsonify, request
 from app.extensions import db
 from app.models import (
     HistoryIntake,
+    HistorySummary,
     Patient,
     PatientConsent,
     PatientResponse,
     PatientSymptom,
+    WarningSign,
 )
 from app.security import roles_required
+from app.services.warnings import evaluate_warning_signs
 
 history_blueprint = Blueprint("history", __name__)
 STAFF_ROLES = ("admin", "doctor", "receptionist")
@@ -27,6 +30,18 @@ RESPONSE_CATEGORIES = {
     "hospital_visit",
     "lab_report",
 }
+RESPONSE_CATEGORY_ORDER = (
+    "chief_complaint",
+    "current_symptom",
+    "present_illness",
+    "past_medical_history",
+    "surgery",
+    "medication",
+    "allergy",
+    "family_history",
+    "hospital_visit",
+    "lab_report",
+)
 INPUT_MODES = {"voice", "text", "touch"}
 SYMPTOM_FIELDS = {"term", "duration", "onset", "location", "severity"}
 
@@ -120,6 +135,69 @@ def _serialize_intake(intake):
         if intake.submitted_at
         else None,
         "responses": response_items,
+    }
+
+
+def _intake_access_allowed(intake):
+    if intake.status != "submitted":
+        return False, (jsonify({"error": "history_intake_not_submitted"}), 409)
+    if not intake.is_current:
+        consent = _latest_history_consent(intake.patient_id)
+        if consent is None or consent.status != "granted":
+            return False, (jsonify({"error": "history_consent_required"}), 403)
+    return True, None
+
+
+def _humanize_category(category):
+    return category.replace("_", " ").title()
+
+
+def _build_extractive_summary(intake):
+    responses = (
+        PatientResponse.query.filter_by(intake_id=intake.id)
+        .order_by(PatientResponse.created_at.asc(), PatientResponse.id.asc())
+        .all()
+    )
+    grouped = {}
+    source_response_ids = []
+    for response in responses:
+        source_response_ids.append(response.id)
+        excerpt = response.original_response.strip()
+        if len(excerpt) > 500:
+            excerpt = excerpt[:497].rstrip() + "..."
+        grouped.setdefault(response.category, []).append(excerpt)
+
+    lines = [
+        "Extractive summary of patient-reported history.",
+        "This summary contains no diagnosis or clinical interpretation.",
+    ]
+    for category in RESPONSE_CATEGORY_ORDER:
+        excerpts = grouped.get(category)
+        if excerpts:
+            lines.append(
+                "- {}: {}".format(
+                    _humanize_category(category),
+                    " | ".join(excerpts),
+                )
+            )
+    if len(lines) == 2:
+        lines.append("- No responses were recorded.")
+    return "\n".join(lines), source_response_ids
+
+
+def _serialize_summary(summary):
+    return {
+        "summary_id": summary.id,
+        "intake_id": summary.intake_id,
+        "summary_text": summary.summary_text,
+        "corrected_summary": summary.corrected_summary,
+        "display_summary": summary.corrected_summary or summary.summary_text,
+        "source_response_ids": summary.source_response_ids,
+        "status": summary.status,
+        "verified_by": summary.verified_by,
+        "verified_at": summary.verified_at.isoformat() if summary.verified_at else None,
+        "created_at": summary.created_at.isoformat(),
+        "updated_at": summary.updated_at.isoformat(),
     }
 
 
@@ -258,3 +336,196 @@ def get_history_intake(intake_id):
         return jsonify({"error": "history_consent_required"}), 403
 
     return jsonify(_serialize_intake(intake)), 200
+
+
+@history_blueprint.post("/history-intakes/<string:intake_id>/summary")
+@roles_required(*CLINICAL_ROLES)
+def generate_history_summary(intake_id):
+    intake = db.session.get(HistoryIntake, intake_id)
+    if intake is None:
+        return jsonify({"error": "history_intake_not_found"}), 404
+
+    allowed, error_response = _intake_access_allowed(intake)
+    if not allowed:
+        return error_response
+
+    summary = HistorySummary.query.filter_by(intake_id=intake.id).first()
+    if summary is None:
+        summary_text, source_response_ids = _build_extractive_summary(intake)
+        summary = HistorySummary(
+            intake_id=intake.id,
+            summary_text=summary_text,
+            source_response_ids=source_response_ids,
+        )
+        db.session.add(summary)
+        db.session.commit()
+        return jsonify(_serialize_summary(summary)), 201
+
+    return jsonify(_serialize_summary(summary)), 200
+
+
+@history_blueprint.get("/history-intakes/<string:intake_id>/summary")
+@roles_required(*CLINICAL_ROLES)
+def get_history_summary(intake_id):
+    intake = db.session.get(HistoryIntake, intake_id)
+    if intake is None:
+        return jsonify({"error": "history_intake_not_found"}), 404
+
+    allowed, error_response = _intake_access_allowed(intake)
+    if not allowed:
+        return error_response
+
+    summary = HistorySummary.query.filter_by(intake_id=intake.id).first()
+    if summary is None:
+        return jsonify({"error": "history_summary_not_found"}), 404
+    return jsonify(_serialize_summary(summary)), 200
+
+
+@history_blueprint.patch("/history-intakes/<string:intake_id>/summary")
+@roles_required(*CLINICAL_ROLES)
+def update_history_summary(intake_id):
+    intake = db.session.get(HistoryIntake, intake_id)
+    if intake is None:
+        return jsonify({"error": "history_intake_not_found"}), 404
+
+    allowed, error_response = _intake_access_allowed(intake)
+    if not allowed:
+        return error_response
+
+    summary = HistorySummary.query.filter_by(intake_id=intake.id).first()
+    if summary is None:
+        return jsonify({"error": "history_summary_not_found"}), 404
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not payload:
+        return jsonify({"error": "invalid_request"}), 400
+    if set(payload) - {"corrected_summary", "status"}:
+        return jsonify({"error": "invalid_request"}), 400
+
+    if "corrected_summary" in payload:
+        corrected_summary = payload["corrected_summary"]
+        if (
+            not isinstance(corrected_summary, str)
+            or not corrected_summary.strip()
+            or len(corrected_summary) > 10000
+        ):
+            return jsonify({"error": "invalid_corrected_summary"}), 400
+        summary.corrected_summary = corrected_summary.strip()
+
+    if "status" in payload:
+        status = payload["status"]
+        if status not in ("draft", "verified"):
+            return jsonify({"error": "invalid_summary_status"}), 400
+        summary.status = status
+        if status == "verified":
+            summary.verified_by = g.current_staff_user.id
+            summary.verified_at = datetime.now(timezone.utc)
+        else:
+            summary.verified_by = None
+            summary.verified_at = None
+
+    db.session.commit()
+    return jsonify(_serialize_summary(summary)), 200
+
+
+@history_blueprint.post("/history-intakes/<string:intake_id>/warning-signs/evaluate")
+@roles_required("doctor")
+def evaluate_history_warning_signs(intake_id):
+    intake = db.session.get(HistoryIntake, intake_id)
+    if intake is None:
+        return jsonify({"error": "history_intake_not_found"}), 404
+    allowed, error_response = _intake_access_allowed(intake)
+    if not allowed:
+        return error_response
+
+    responses = (
+        PatientResponse.query.filter_by(intake_id=intake.id)
+        .order_by(PatientResponse.created_at.asc(), PatientResponse.id.asc())
+        .all()
+    )
+    findings = evaluate_warning_signs(responses)
+    created = []
+    for finding in findings:
+        warning = WarningSign(
+            patient_id=intake.patient_id,
+            intake_id=intake.id,
+            rule_code=finding["rule_code"],
+            severity=finding["severity"],
+            message=finding["message"],
+            evidence=finding["evidence"],
+        )
+        db.session.add(warning)
+        created.append(finding)
+    db.session.commit()
+    return jsonify(
+        {
+            "intake_id": intake.id,
+            "warning_signs": created,
+            "count": len(created),
+            "disclaimer": "Rule results are prompts for clinician review, not diagnoses.",
+        }
+    ), 201
+
+
+@history_blueprint.get("/patients/<string:patient_id>/warning-signs")
+@roles_required("admin", "doctor")
+def list_patient_warning_signs(patient_id):
+    patient = db.session.get(Patient, patient_id)
+    if patient is None:
+        return jsonify({"error": "patient_not_found"}), 404
+    warnings = (
+        WarningSign.query.filter_by(patient_id=patient.id)
+        .order_by(WarningSign.created_at.desc(), WarningSign.id.desc())
+        .all()
+    )
+    return jsonify(
+        {
+            "patient_id": patient.id,
+            "warning_signs": [
+                {
+                    "warning_id": warning.id,
+                    "intake_id": warning.intake_id,
+                    "rule_code": warning.rule_code,
+                    "severity": warning.severity,
+                    "message": warning.message,
+                    "evidence": warning.evidence,
+                    "status": warning.status,
+                    "reviewed_by": warning.reviewed_by,
+                    "reviewed_at": warning.reviewed_at.isoformat()
+                    if warning.reviewed_at
+                    else None,
+                    "created_at": warning.created_at.isoformat(),
+                }
+                for warning in warnings
+            ],
+        }
+    ), 200
+
+
+@history_blueprint.patch("/warning-signs/<int:warning_id>")
+@roles_required("doctor")
+def update_warning_sign(warning_id):
+    warning = db.session.get(WarningSign, warning_id)
+    if warning is None:
+        return jsonify({"error": "warning_sign_not_found"}), 404
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or set(payload) != {"status"}:
+        return jsonify({"error": "invalid_request"}), 400
+    if payload["status"] not in ("open", "reviewed", "resolved"):
+        return jsonify({"error": "invalid_warning_status"}), 400
+    warning.status = payload["status"]
+    if payload["status"] in ("reviewed", "resolved"):
+        warning.reviewed_by = g.current_staff_user.id
+        warning.reviewed_at = datetime.now(timezone.utc)
+    else:
+        warning.reviewed_by = None
+        warning.reviewed_at = None
+    db.session.commit()
+    return jsonify(
+        {
+            "warning_id": warning.id,
+            "status": warning.status,
+            "reviewed_by": warning.reviewed_by,
+            "reviewed_at": warning.reviewed_at.isoformat() if warning.reviewed_at else None,
+        }
+    ), 200

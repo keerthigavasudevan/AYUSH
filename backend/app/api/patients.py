@@ -3,6 +3,7 @@ import secrets
 from datetime import date
 
 from flask import Blueprint, g, jsonify, request
+from werkzeug.security import generate_password_hash
 
 from app.extensions import db
 from app.models import Patient, PatientConsent
@@ -73,6 +74,47 @@ def register_patient():
         ),
         201,
     )
+
+
+@patients_blueprint.put("/patients/<string:patient_id>/portal")
+@roles_required("admin", "receptionist")
+def configure_patient_portal(patient_id):
+    patient, error_response = _patient_or_404(patient_id)
+    if error_response:
+        return error_response
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or set(payload) - {"username", "password", "portal_active"}:
+        return jsonify({"error": "invalid_request"}), 400
+
+    portal_active = payload.get("portal_active", True)
+    if type(portal_active) is not bool:
+        return jsonify({"error": "invalid_portal_status"}), 400
+
+    username = payload.get("username")
+    password = payload.get("password")
+    if not isinstance(username, str) or not username.strip() or len(username.strip()) > 80:
+        return jsonify({"error": "invalid_portal_username"}), 400
+    username = username.strip().lower()
+    existing = Patient.query.filter(
+        Patient.portal_username == username,
+        Patient.id != patient.id,
+    ).first()
+    if existing:
+        return jsonify({"error": "portal_username_exists"}), 409
+    if not isinstance(password, str) or len(password) < 12:
+        return jsonify({"error": "invalid_portal_password"}), 400
+
+    patient.portal_username = username
+    patient.portal_password_hash = generate_password_hash(password)
+    patient.portal_active = portal_active
+    db.session.commit()
+    return jsonify(
+        {
+            "patient_id": patient.id,
+            "portal_username": patient.portal_username,
+            "portal_active": patient.portal_active,
+        }
+    ), 200
 
 
 @patients_blueprint.post("/patients/lookup-by-qr")
@@ -194,3 +236,35 @@ def get_patient_consent(patient_id: str):
         ),
         200,
     )
+
+
+@patients_blueprint.get("/patients/<string:patient_id>/consents")
+@roles_required(*STAFF_ROLES)
+def list_patient_consent_history(patient_id: str):
+    patient, error_response = _patient_or_404(patient_id)
+    if error_response:
+        return error_response
+
+    consents = (
+        PatientConsent.query.filter_by(
+            patient_id=patient.id,
+            purpose="previous_history",
+        )
+        .order_by(PatientConsent.created_at.desc(), PatientConsent.id.desc())
+        .all()
+    )
+    return jsonify(
+        {
+            "patient_id": patient.id,
+            "consents": [
+                {
+                    "consent_id": consent.id,
+                    "status": consent.status,
+                    "method": consent.method,
+                    "recorded_by": consent.recorded_by,
+                    "recorded_at": consent.created_at.isoformat(),
+                }
+                for consent in consents
+            ],
+        }
+    ), 200

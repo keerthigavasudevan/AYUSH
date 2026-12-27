@@ -34,6 +34,9 @@ class Patient(db.Model):
     full_name = db.Column(db.String(160), nullable=False)
     date_of_birth = db.Column(db.Date, nullable=False)
     qr_token_hash = db.Column(db.String(64), nullable=False, unique=True)
+    portal_username = db.Column(db.String(80), nullable=True, unique=True)
+    portal_password_hash = db.Column(db.String(255), nullable=True)
+    portal_active = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(
         db.DateTime(timezone=True),
         nullable=False,
@@ -41,6 +44,94 @@ class Patient(db.Model):
     )
     created_by = db.Column(
         db.String(36), db.ForeignKey("staff_users.id"), nullable=False
+    )
+
+
+class PreviousMedicalRecord(db.Model):
+    __tablename__ = "previous_medical_records"
+    __table_args__ = (
+        CheckConstraint(
+            "verification_status IN ('unverified', 'verified')",
+            name="ck_previous_medical_records_verification",
+        ),
+    )
+
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    patient_id = db.Column(
+        db.String(36), db.ForeignKey("patients.id"), nullable=False, index=True
+    )
+    record_type = db.Column(db.String(60), nullable=False)
+    title = db.Column(db.String(160), nullable=False)
+    record_date = db.Column(db.Date, nullable=True)
+    source_name = db.Column(db.String(160), nullable=True)
+    original_text = db.Column(db.Text, nullable=False)
+    verification_status = db.Column(
+        db.String(20), nullable=False, default="unverified"
+    )
+    recorded_by = db.Column(
+        db.String(36), db.ForeignKey("staff_users.id"), nullable=False
+    )
+    verified_by = db.Column(
+        db.String(36), db.ForeignKey("staff_users.id"), nullable=True
+    )
+    verified_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+
+class LabReport(db.Model):
+    __tablename__ = "lab_reports"
+    __table_args__ = (
+        CheckConstraint(
+            "verification_status IN ('unverified', 'verified')",
+            name="ck_lab_reports_verification",
+        ),
+    )
+
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    patient_id = db.Column(
+        db.String(36), db.ForeignKey("patients.id"), nullable=False, index=True
+    )
+    lab_name = db.Column(db.String(160), nullable=True)
+    specimen_type = db.Column(db.String(80), nullable=True)
+    report_date = db.Column(db.Date, nullable=False)
+    original_text = db.Column(db.Text, nullable=True)
+    verification_status = db.Column(
+        db.String(20), nullable=False, default="unverified"
+    )
+    recorded_by = db.Column(
+        db.String(36), db.ForeignKey("staff_users.id"), nullable=False
+    )
+    verified_by = db.Column(
+        db.String(36), db.ForeignKey("staff_users.id"), nullable=True
+    )
+    verified_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+
+class LabResult(db.Model):
+    __tablename__ = "lab_results"
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    report_id = db.Column(
+        db.String(36), db.ForeignKey("lab_reports.id"), nullable=False, index=True
+    )
+    test_name = db.Column(db.String(160), nullable=False)
+    value = db.Column(db.String(80), nullable=False)
+    unit = db.Column(db.String(40), nullable=True)
+    reference_range = db.Column(db.String(160), nullable=True)
+    result_status = db.Column(db.String(20), nullable=False, default="unclassified")
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
     )
 
 
@@ -69,7 +160,7 @@ class PatientConsent(db.Model):
     status = db.Column(db.String(10), nullable=False)
     method = db.Column(db.String(20), nullable=False)
     recorded_by = db.Column(
-        db.String(36), db.ForeignKey("staff_users.id"), nullable=False
+        db.String(36), db.ForeignKey("staff_users.id"), nullable=True
     )
     created_at = db.Column(
         db.DateTime(timezone=True),
@@ -244,6 +335,9 @@ class PatientGuardian(db.Model):
     full_name = db.Column(db.String(160), nullable=False)
     relationship = db.Column(db.String(80), nullable=False)
     is_authorized = db.Column(db.Boolean, nullable=False, default=True)
+    portal_username = db.Column(db.String(80), nullable=True, unique=True)
+    portal_password_hash = db.Column(db.String(255), nullable=True)
+    portal_active = db.Column(db.Boolean, nullable=False, default=False)
     authorization_verified_by = db.Column(
         db.String(36), db.ForeignKey("staff_users.id"), nullable=False
     )
@@ -251,6 +345,37 @@ class PatientGuardian(db.Model):
         db.DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
+    )
+
+
+class PatientDeliveryAddress(db.Model):
+    __tablename__ = "patient_delivery_addresses"
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    patient_id = db.Column(
+        db.String(36), db.ForeignKey("patients.id"), nullable=False, index=True
+    )
+    recipient_name = db.Column(db.String(160), nullable=False)
+    line1 = db.Column(db.String(200), nullable=False)
+    line2 = db.Column(db.String(200), nullable=True)
+    city = db.Column(db.String(100), nullable=False)
+    state = db.Column(db.String(100), nullable=False)
+    postal_code = db.Column(db.String(20), nullable=False)
+    country = db.Column(db.String(100), nullable=False, default="India")
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    verified_by = db.Column(
+        db.String(36), db.ForeignKey("staff_users.id"), nullable=True
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
     )
 
 
@@ -365,6 +490,47 @@ class RefillSchedule(db.Model):
     )
 
 
+class RefillShipment(db.Model):
+    __tablename__ = "refill_shipments"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('label_created', 'in_transit', 'delivered', 'cancelled')",
+            name="ck_refill_shipments_status",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    schedule_id = db.Column(
+        db.String(36),
+        db.ForeignKey("refill_schedules.id"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    address_id = db.Column(
+        db.Integer,
+        db.ForeignKey("patient_delivery_addresses.id"),
+        nullable=False,
+    )
+    tracking_number = db.Column(db.String(120), nullable=True)
+    carrier = db.Column(db.String(40), nullable=False, default="simulated")
+    status = db.Column(db.String(20), nullable=False, default="label_created")
+    created_by = db.Column(
+        db.String(36), db.ForeignKey("staff_users.id"), nullable=False
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+
 class RefillNotification(db.Model):
     __tablename__ = "refill_notifications"
     __table_args__ = (
@@ -408,6 +574,108 @@ class RefillTrackingEvent(db.Model):
     )
     status = db.Column(db.String(20), nullable=False)
     note = db.Column(db.String(240), nullable=True)
+    recorded_by = db.Column(
+        db.String(36), db.ForeignKey("staff_users.id"), nullable=False
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+
+class HistorySummary(db.Model):
+    __tablename__ = "history_summaries"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'verified')",
+            name="ck_history_summaries_status",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    intake_id = db.Column(
+        db.String(36),
+        db.ForeignKey("history_intakes.id"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    summary_text = db.Column(db.Text, nullable=False)
+    corrected_summary = db.Column(db.Text, nullable=True)
+    source_response_ids = db.Column(db.JSON, nullable=False)
+    status = db.Column(db.String(10), nullable=False, default="draft")
+    verified_by = db.Column(
+        db.String(36), db.ForeignKey("staff_users.id"), nullable=True
+    )
+    verified_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+
+class WarningSign(db.Model):
+    __tablename__ = "warning_signs"
+    __table_args__ = (
+        CheckConstraint(
+            "severity IN ('info', 'amber', 'red')",
+            name="ck_warning_signs_severity",
+        ),
+        CheckConstraint(
+            "status IN ('open', 'reviewed', 'resolved')",
+            name="ck_warning_signs_status",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    patient_id = db.Column(
+        db.String(36), db.ForeignKey("patients.id"), nullable=False, index=True
+    )
+    intake_id = db.Column(
+        db.String(36), db.ForeignKey("history_intakes.id"), nullable=True, index=True
+    )
+    rule_code = db.Column(db.String(80), nullable=False)
+    severity = db.Column(db.String(10), nullable=False)
+    message = db.Column(db.String(500), nullable=False)
+    evidence = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="open")
+    reviewed_by = db.Column(
+        db.String(36), db.ForeignKey("staff_users.id"), nullable=True
+    )
+    reviewed_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+
+class PatientDocument(db.Model):
+    __tablename__ = "patient_documents"
+    __table_args__ = (
+        CheckConstraint(
+            "document_type IN ('previous_record', 'lab_report', 'other')",
+            name="ck_patient_documents_type",
+        ),
+    )
+
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    patient_id = db.Column(
+        db.String(36), db.ForeignKey("patients.id"), nullable=False, index=True
+    )
+    document_type = db.Column(db.String(20), nullable=False)
+    title = db.Column(db.String(160), nullable=False)
+    extracted_text = db.Column(db.Text, nullable=False)
+    source_format = db.Column(db.String(20), nullable=False)
+    verification_status = db.Column(db.String(20), nullable=False, default="unverified")
     recorded_by = db.Column(
         db.String(36), db.ForeignKey("staff_users.id"), nullable=False
     )

@@ -50,6 +50,25 @@ All routes are prefixed with `/api/v1`.
 - `GET /history-intakes/{intake_id}` — doctor only. Returns the current
   submitted intake; access to a superseded intake additionally requires active
   `previous_history` consent.
+- `POST /history-intakes/{intake_id}/summary` — doctor only. Generates an
+  idempotent extractive summary of the submitted patient-reported responses.
+- `GET /history-intakes/{intake_id}/summary` — doctor only. Returns the
+  extractive summary, any doctor correction, source response IDs, and
+  verification status.
+- `PATCH /history-intakes/{intake_id}/summary` — doctor only. Adds or replaces
+  a corrected summary and/or changes its status to `draft` or `verified`.
+- `POST /patients/{patient_id}/previous-records` — authenticated staff ingests
+  a text-based previous medical record.
+- `GET /patients/{patient_id}/previous-records` — admin/doctor reads
+  previous records only when active previous-history consent exists.
+- `PATCH /previous-records/{record_id}/verification` — doctor verifies or
+  unverifies a previous record.
+- `POST /patients/{patient_id}/lab-reports` — authenticated staff ingests
+  structured lab report results and optional source text.
+- `GET /patients/{patient_id}/lab-reports` — admin/doctor reads lab reports
+  only when active previous-history consent exists.
+- `PATCH /lab-reports/{report_id}/verification` — doctor verifies or unverifies
+  a lab report.
 - `GET /health` — liveness check; it does not query the database.
 
 The QR token is returned only when first issued or rotated; only its SHA-256
@@ -104,6 +123,28 @@ the prediction service.
 - `GET /refill-notifications` — list due, queued reminder events;
   `POST /refill-notifications/{notification_id}/sent` acknowledges successful
   delivery by the configured notification worker.
+- `POST /auth/guardian/login` — guardian portal login; requires a
+  clinician-created and authorized guardian portal account.
+- `GET /guardian/refills` — guardian can view refills for their assigned patient.
+- `POST /guardian/refills/{refill_id}/confirmation` — guardian portal refill
+  confirmation.
+- `GET|PUT /guardian/delivery-address` — guardian portal address management.
+- `POST /refills/{refill_id}/shipment` — pharmacy creates a simulated local
+  shipment and tracking number.
+- `PATCH /shipments/{shipment_id}` — pharmacy advances a simulated shipment to
+  `in_transit`, `delivered`, or `cancelled`.
+- `GET /patients/{patient_id}/consents` — append-only consent event history.
+- `POST /auth/patient/login` — patient portal login.
+- `GET /patient/profile` — authenticated patient profile.
+- `GET /patient/refills` — authenticated patient refill list.
+- `GET|PUT /patient/consent` — patient reads or grants/revokes previous-history consent.
+- `POST /history-intakes/{intake_id}/warning-signs/evaluate` — doctor runs
+  keyword-based warning-sign rules and stores reviewable alerts.
+- `GET /patients/{patient_id}/warning-signs` — admin/doctor reviews alerts.
+- `PATCH /warning-signs/{warning_id}` — doctor marks an alert open, reviewed,
+  or resolved.
+- `POST /patients/{patient_id}/documents` — staff ingests extracted text from
+  a PDF, image, or other document source.
 - `flask --app run:app refresh-refill-predictions` — refresh all active
   prescriptions. Configure this command as a daily task/scheduled job so
   predictions and due reminders advance even when no API write occurs.
@@ -116,6 +157,12 @@ run-out date; a schedule does not place or dispatch an order. Each authorized
 refill cycle gets its own schedule, created after the previous delivery.
 
 The notification table is a durable outbox, not an SMS/push/email provider.
+With `NOTIFICATION_ADAPTER=console`, run
+`flask --app run:app deliver-refill-notifications` or
+`flask --app run:app run-daily-refills` to print and acknowledge due refill
+notifications locally. Replace the console adapter before production use.
+`CARRIER_ADAPTER=simulated` enables local shipment IDs and status transitions;
+replace it with a protected carrier integration before real deliveries.
 The existing project has no patient login, contact directory, notification
 transport, delivery-address store, or carrier integration. Patient/guardian
 confirmation is therefore recorded by authenticated staff after checking it;
@@ -163,8 +210,9 @@ py -m unittest discover -s tests
 ## Implemented stage and next stage
 
 Implemented stages provide patient registration, QR-based identification,
-staff authentication/roles, consent recording, and structured history intake.
-Predictive refill scheduling and pharmacy fulfillment APIs are implemented as
-described above. AI summarization, warning-sign rules, previous-record/lab
-ingestion, a patient/guardian self-service portal, and external notification
-and carrier integrations are not implemented.
+staff authentication/roles, consent recording, structured history intake,
+extractive history summarization with doctor correction/verification, and
+predictive refill scheduling and pharmacy fulfillment APIs.
+Warning-sign rules, previous-record/lab ingestion, a patient/guardian
+self-service portal, and external notification and carrier integrations are not
+implemented.

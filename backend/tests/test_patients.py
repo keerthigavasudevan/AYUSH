@@ -156,6 +156,145 @@ class PatientApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.get_json(), {"error": "invalid_date_of_birth"})
 
+    def test_consent_history_preserves_grant_and_revocation_events(self):
+        headers = self._authorization("receptionist")
+        patient_id = self._register_patient(headers).get_json()["patient_id"]
+        self.client.post(
+            "/api/v1/patients/" + patient_id + "/consent",
+            json={"status": "granted", "method": "written"},
+            headers=headers,
+        )
+        self.client.post(
+            "/api/v1/patients/" + patient_id + "/consent",
+            json={"status": "revoked", "method": "patient_request"},
+            headers=headers,
+        )
+
+        response = self.client.get(
+            "/api/v1/patients/" + patient_id + "/consents",
+            headers=headers,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        consents = response.get_json()["consents"]
+        self.assertEqual([item["status"] for item in consents], ["revoked", "granted"])
+
+    def test_previous_records_and_lab_results_require_consent_and_can_be_verified(self):
+        receptionist_headers = self._authorization("receptionist")
+        doctor_headers = self._authorization("doctor")
+        patient_id = self._register_patient(receptionist_headers).get_json()["patient_id"]
+
+        denied = self.client.get(
+            "/api/v1/patients/" + patient_id + "/previous-records",
+            headers=doctor_headers,
+        )
+        self.assertEqual(denied.status_code, 403)
+
+        grant = self.client.post(
+            "/api/v1/patients/" + patient_id + "/consent",
+            json={"status": "granted", "method": "written"},
+            headers=receptionist_headers,
+        )
+        previous = self.client.post(
+            "/api/v1/patients/" + patient_id + "/previous-records",
+            json={
+                "record_type": "discharge_summary",
+                "title": "Previous cardiac admission",
+                "record_date": "2025-02-10",
+                "source_name": "City Hospital",
+                "original_text": "Patient discharged after observation for chest pain.",
+            },
+            headers=receptionist_headers,
+        )
+        lab = self.client.post(
+            "/api/v1/patients/" + patient_id + "/lab-reports",
+            json={
+                "lab_name": "Central Laboratory",
+                "specimen_type": "Blood",
+                "report_date": "2025-02-11",
+                "original_text": "Routine chemistry panel",
+                "results": [
+                    {
+                        "test_name": "Hemoglobin",
+                        "value": "12.8",
+                        "unit": "g/dL",
+                        "reference_range": "12.0-15.5",
+                        "result_status": "normal",
+                    }
+                ],
+            },
+            headers=receptionist_headers,
+        )
+
+        self.assertEqual(grant.status_code, 201)
+        self.assertEqual(previous.status_code, 201)
+        self.assertEqual(lab.status_code, 201)
+
+        record_id = previous.get_json()["record_id"]
+        report_id = lab.get_json()["report_id"]
+        record_verification = self.client.patch(
+            "/api/v1/previous-records/" + record_id + "/verification",
+            json={"verification_status": "verified"},
+            headers=doctor_headers,
+        )
+        lab_verification = self.client.patch(
+            "/api/v1/lab-reports/" + report_id + "/verification",
+            json={"verification_status": "verified"},
+            headers=doctor_headers,
+        )
+        records = self.client.get(
+            "/api/v1/patients/" + patient_id + "/previous-records",
+            headers=doctor_headers,
+        )
+        labs = self.client.get(
+            "/api/v1/patients/" + patient_id + "/lab-reports",
+            headers=doctor_headers,
+        )
+
+        self.assertEqual(record_verification.status_code, 200)
+        self.assertEqual(lab_verification.status_code, 200)
+        self.assertEqual(records.status_code, 200)
+        self.assertEqual(records.get_json()["records"][0]["verification_status"], "verified")
+        self.assertEqual(labs.status_code, 200)
+        self.assertEqual(labs.get_json()["lab_reports"][0]["results"][0]["test_name"], "Hemoglobin")
+
+    def test_patient_portal_login_profile_and_consent_workflow(self):
+        headers = self._authorization("receptionist")
+        patient_id = self._register_patient(headers).get_json()["patient_id"]
+        configured = self.client.put(
+            "/api/v1/patients/" + patient_id + "/portal",
+            json={
+                "username": "asha.patient",
+                "password": "patient-password-12",
+                "portal_active": True,
+            },
+            headers=headers,
+        )
+        login = self.client.post(
+            "/api/v1/auth/patient/login",
+            json={
+                "username": "ASHA.PATIENT",
+                "password": "patient-password-12",
+            },
+        )
+
+        self.assertEqual(configured.status_code, 200)
+        self.assertEqual(login.status_code, 200)
+        patient_headers = {
+            "Authorization": "Bearer " + login.get_json()["access_token"]
+        }
+        profile = self.client.get("/api/v1/patient/profile", headers=patient_headers)
+        consent = self.client.put(
+            "/api/v1/patient/consent",
+            json={"status": "granted", "method": "patient_request"},
+            headers=patient_headers,
+        )
+
+        self.assertEqual(profile.status_code, 200)
+        self.assertEqual(profile.get_json()["patient_id"], patient_id)
+        self.assertEqual(consent.status_code, 201)
+        self.assertTrue(consent.get_json()["granted"])
+
 
 if __name__ == "__main__":
     unittest.main()

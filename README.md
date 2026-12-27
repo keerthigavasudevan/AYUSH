@@ -93,6 +93,10 @@ py -m unittest discover -s tests
 ## Implemented stage and next stage
 
 Implemented stages provide patient registration, QR-based identification,
-staff authentication/roles, consent recording, and structured history intake.
-AI summarization, warning-sign rules, previous-record/lab ingestion, and doctor
-correction/verification APIs are not implemented yet.
+staff authentication/roles, consent recording, structured history intake,
+extractive history summarization with doctor correction/verification, and
+predictive refill and pharmacy APIs, guardian and patient portal workflows,
+notification outbox and webhook delivery, simulated carrier shipment
+workflows, previous-record/lab/document ingestion, and reviewable warning-sign
+rules. Real SMS, email, OCR, and carrier credentials require separate production
+providers.
