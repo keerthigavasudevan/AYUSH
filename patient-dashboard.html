@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AYUSH | Patient Dashboard</title>
+
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+
+<body>
+
+    <div class="dashboard-layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="sidebar-logo">
+                <img src="images/ayush-logo.png" alt="AYUSH Logo">
+            </div>
+
+            <p class="menu-title">MAIN MENU</p>
+
+            <nav class="sidebar-menu">
+                <a href="#overview" class="active">🏠 Dashboard</a>
+                <a href="#profile">👤 My Profile</a>
+                <a href="#records">📋 Medical Records</a>
+                <a href="#summary">🩺 Health Summary</a>
+                <a href="#appointments">📅 Appointments</a>
+                <a href="#reminders">🔔 Medicine Reminders</a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <a href="index.html">↩ Logout</a>
+            </div>
+
+        </aside>
+
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+
+            <!-- Top Bar -->
+            <header class="topbar">
+
+                <div>
+                    <h2>Patient Dashboard</h2>
+                    <p>Your personal healthcare space</p>
+                </div>
+
+                <div class="patient-info">
+                    <div class="profile-circle">P</div>
+                    <span>Patient</span>
+                </div>
+
+            </header>
+
+
+            <!-- Welcome Section -->
+            <section class="welcome-section" id="overview">
+
+                <div>
+                    <span class="welcome-label">WELCOME TO AYUSH</span>
+
+                    <h1>Hello, Patient! 👋</h1>
+
+                    <p>
+                        Manage your health information and medical
+                        records in one connected platform.
+                    </p>
+                </div>
+
+            </section>
+
+
+            <!-- Overview Cards -->
+            <section class="overview-cards">
+
+                <div class="overview-card">
+                    <div class="card-icon blue">📋</div>
+                    <h3>Medical Records</h3>
+                    <p>View your medical history and reports.</p>
+                    <a href="#records">View Records →</a>
+                </div>
+
+                <div class="overview-card">
+                    <div class="card-icon teal">🩺</div>
+                    <h3>Health Summary</h3>
+                    <p>Review your organized health information.</p>
+                    <a href="#summary">View Summary →</a>
+                </div>
+
+                <div class="overview-card">
+                    <div class="card-icon purple">📅</div>
+                    <h3>Appointments</h3>
+                    <p>Keep track of your hospital visits.</p>
+                    <a href="#appointments">View Appointments →</a>
+                </div>
+
+                <div class="overview-card">
+                    <div class="card-icon orange">🔔</div>
+                    <h3>Medicine Reminders</h3>
+                    <p>Manage your medicine schedules.</p>
+                    <a href="#reminders">View Reminders →</a>
+                </div>
+
+            </section>
+
+
+            <!-- QR and Profile Section -->
+            <section class="dashboard-grid">
+
+                <div class="dashboard-card qr-card">
+
+                    <h2>My Health QR Code</h2>
+
+                    <p>
+                        Your QR code will help participating
+                        hospitals identify your patient account.
+                    </p>
+
+                    <div class="qr-placeholder">
+                        <span>QR</span>
+                        <small>QR Code will appear here</small>
+                    </div>
+
+                    <p class="qr-note">
+                        Medical record access requires your consent
+                        and authorized permission.
+                    </p>
+
+                </div>
+
+
+                <div class="dashboard-card" id="profile">
+
+                    <h2>My Profile</h2>
+
+                    <div class="profile-detail">
+                        <span>Full Name</span>
+                        <strong>Not added</strong>
+                    </div>
+
+                    <div class="profile-detail">
+                        <span>Patient ID</span>
+                        <strong>Not added</strong>
+                    </div>
+
+                    <div class="profile-detail">
+                        <span>Age</span>
+                        <strong>Not added</strong>
+                    </div>
+
+                    <div class="profile-detail">
+                        <span>Blood Group</span>
+                        <strong>Not added</strong>
+                    </div>
+
+                    <a href="patient-profile.html" class="edit-profile">
+                        Complete / Edit Profile
+                    </a>
+
+                </div>
+
+            </section>
+
+
+            <!-- Medical Records -->
+            <section class="dashboard-card records-section" id="records">
+
+                <h2>Recent Medical Records</h2>
+
+                <p>
+                    Your uploaded medical reports and hospital records
+                    will appear here.
+                </p>
+
+                <div class="empty-state">
+                    <span>📂</span>
+                    <p>No medical records available yet.</p>
+                </div>
+
+            </section>
+
+
+            <!-- Health Summary -->
+            <section class="dashboard-card records-section" id="summary">
+
+                <h2>My Health Summary</h2>
+
+                <div class="empty-state">
+                    <span>🩺</span>
+                    <p>Your health summary will appear here after processing your medical information.</p>
+                </div>
+
+            </section>
+
+
+            <!-- Appointments -->
+            <section class="dashboard-card records-section" id="appointments">
+
+                <h2>Upcoming Appointments</h2>
+
+                <div class="empty-state">
+                    <span>📅</span>
+                    <p>No upcoming appointments.</p>
+                </div>
+
+            </section>
+
+
+            <!-- Medicine Reminders -->
+            <section class="dashboard-card records-section" id="reminders">
+
+                <h2>Medicine Reminders</h2>
+
+                <div class="empty-state">
+                    <span>🔔</span>
+                    <p>No medicine reminders added.</p>
+                </div>
+
+            </section>
+
+
+            <!-- Footer -->
+            <footer class="dashboard-footer">
+                © 2026 AYUSH. All Rights Reserved.
+            </footer>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

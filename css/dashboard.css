@@ -1,0 +1,433 @@
+
+/* GENERAL */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    color: #17324D;
+    background: #F4F8FC;
+}
+
+a {
+    text-decoration: none;
+}
+
+
+/* DASHBOARD LAYOUT */
+
+.dashboard-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+
+/* SIDEBAR */
+
+.sidebar {
+    width: 250px;
+    background: #17324D;
+    color: white;
+    padding: 25px 18px;
+
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.sidebar-logo {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.sidebar-logo img {
+    width: 180px;
+    height: 65px;
+    object-fit: contain;
+}
+
+.menu-title {
+    color: #A9C4D6;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    margin: 0 12px 18px;
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sidebar-menu a,
+.sidebar-bottom a {
+    color: #E0EDF5;
+    padding: 14px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.sidebar-menu a:hover,
+.sidebar-menu a.active {
+    background: #1769AA;
+    color: white;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    padding-top: 20px;
+}
+
+
+/* MAIN CONTENT */
+
+.dashboard-main {
+    flex: 1;
+    padding: 30px;
+    min-width: 0;
+}
+
+
+/* TOP BAR */
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 35px;
+}
+
+.topbar h2 {
+    font-size: 24px;
+}
+
+.topbar p {
+    color: #718394;
+    margin-top: 7px;
+    font-size: 14px;
+}
+
+.patient-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: bold;
+}
+
+.profile-circle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #DDF3EE;
+    color: #168B7D;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+/* WELCOME SECTION */
+
+.welcome-section {
+    padding: 35px;
+    border-radius: 18px;
+    margin-bottom: 30px;
+
+    background: linear-gradient(
+        120deg,
+        #1769AA,
+        #20A89A
+    );
+
+    color: white;
+}
+
+.welcome-label {
+    font-size: 12px;
+    letter-spacing: 2px;
+    font-weight: bold;
+    color: #C8F4EC;
+}
+
+.welcome-section h1 {
+    font-size: 32px;
+    margin: 15px 0;
+}
+
+.welcome-section p {
+    font-size: 15px;
+    line-height: 1.7;
+    color: #E5F4F7;
+}
+
+
+/* OVERVIEW CARDS */
+
+.overview-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 30px;
+}
+
+.overview-card,
+.dashboard-card {
+    background: white;
+    border-radius: 14px;
+    padding: 25px;
+
+    box-shadow: 0 6px 20px rgba(23,105,170,0.05);
+}
+
+.overview-card {
+    transition: 0.3s;
+}
+
+.overview-card:hover {
+    transform: translateY(-5px);
+}
+
+.card-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 23px;
+    margin-bottom: 18px;
+}
+
+.blue {
+    background: #E5F2FA;
+}
+
+.teal {
+    background: #E2F5F1;
+}
+
+.purple {
+    background: #F0EAFE;
+}
+
+.orange {
+    background: #FFF0E5;
+}
+
+.overview-card h3 {
+    font-size: 17px;
+    margin-bottom: 10px;
+}
+
+.overview-card p {
+    color: #718394;
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 42px;
+}
+
+.overview-card a {
+    display: inline-block;
+    color: #1769AA;
+    font-weight: bold;
+    font-size: 13px;
+    margin-top: 15px;
+}
+
+
+/* DASHBOARD GRID */
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    margin-bottom: 25px;
+}
+
+.dashboard-card h2 {
+    font-size: 21px;
+    margin-bottom: 15px;
+}
+
+.dashboard-card > p {
+    color: #718394;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+
+/* QR PLACEHOLDER */
+
+.qr-placeholder {
+    width: 180px;
+    height: 180px;
+    margin: 25px auto;
+
+    border: 2px dashed #B5D8E5;
+    border-radius: 12px;
+    background: #F4F8FC;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+}
+
+.qr-placeholder span {
+    font-size: 42px;
+    font-weight: bold;
+    color: #1769AA;
+}
+
+.qr-placeholder small {
+    color: #718394;
+    font-size: 11px;
+}
+
+.qr-note {
+    text-align: center;
+    font-size: 12px !important;
+    color: #168B7D !important;
+}
+
+
+/* PROFILE DETAILS */
+
+.profile-detail {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 0;
+    border-bottom: 1px solid #E8EEF3;
+    font-size: 14px;
+}
+
+.profile-detail span {
+    color: #718394;
+}
+
+.profile-detail strong {
+    text-align: right;
+}
+
+.edit-profile {
+    display: inline-block;
+    margin-top: 20px;
+    background: #1769AA;
+    color: white;
+    padding: 11px 17px;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+
+/* RECORD SECTIONS */
+
+.records-section {
+    margin-bottom: 25px;
+}
+
+.empty-state {
+    padding: 30px 15px;
+    text-align: center;
+    color: #718394;
+    background: #F8FAFC;
+    border-radius: 10px;
+    margin-top: 18px;
+}
+
+.empty-state span {
+    font-size: 32px;
+    display: block;
+    margin-bottom: 12px;
+}
+
+.empty-state p {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+
+/* FOOTER */
+
+.dashboard-footer {
+    text-align: center;
+    padding: 25px 10px;
+    color: #718394;
+    font-size: 13px;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+
+    .overview-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+}
+
+@media (max-width: 750px) {
+
+    .dashboard-layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+    }
+
+    .sidebar-menu {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .sidebar-bottom {
+        margin-top: 20px;
+    }
+
+    .dashboard-main {
+        padding: 20px;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (max-width: 500px) {
+
+    .overview-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .topbar {
+        gap: 15px;
+    }
+
+    .topbar h2 {
+        font-size: 19px;
+    }
+
+    .welcome-section {
+        padding: 25px;
+    }
+
+    .welcome-section h1 {
+        font-size: 25px;
+    }
+
+}

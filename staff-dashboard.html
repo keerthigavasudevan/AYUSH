@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AYUSH | Hospital Staff Dashboard</title>
+
+    <link rel="stylesheet" href="css/staff-dashboard.css">
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <img src="images/ayush-logo.png" alt="AYUSH Logo">
+        </div>
+
+        <nav>
+            <a href="#dashboard" class="active">Dashboard</a>
+            <a href="#checkin">Patient Check-in</a>
+            <a href="#verification">Patient Verification</a>
+            <a href="#assignment">Doctor Assignment</a>
+            <a href="#visits">Visit Status</a>
+        </nav>
+
+        <a href="login.html" class="logout">Logout</a>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="dashboard">
+
+        <!-- Header -->
+        <header class="topbar">
+            <div>
+                <h2>Hospital Staff Dashboard</h2>
+                <p>Manage patient registration and hospital visits</p>
+            </div>
+
+            <div class="staff-profile">
+                <span>👩‍💼</span>
+                <div>
+                    <strong>Hospital Staff</strong>
+                    <small>Receptionist</small>
+                </div>
+            </div>
+        </header>
+
+        <!-- Welcome Section -->
+        <section class="welcome-card">
+            <h2>Welcome to AYUSH</h2>
+            <p>Manage patient check-ins and coordinate hospital visits.</p>
+        </section>
+
+        <!-- Overview Cards -->
+        <section class="overview">
+
+            <div class="overview-card">
+                <h3>Today's Check-ins</h3>
+                <h2>00</h2>
+                <p>Patients registered today</p>
+            </div>
+
+            <div class="overview-card">
+                <h3>Waiting Patients</h3>
+                <h2>00</h2>
+                <p>Waiting for doctor assignment</p>
+            </div>
+
+            <div class="overview-card">
+                <h3>Assigned Patients</h3>
+                <h2>00</h2>
+                <p>Assigned to doctors</p>
+            </div>
+
+        </section>
+
+        <!-- Patient Check-in -->
+        <section class="section" id="checkin">
+
+            <h2>Patient Check-in</h2>
+
+            <div class="content-card">
+
+                <p>Enter the patient's AYUSH ID to identify the patient.</p>
+
+                <label for="patientId">Patient ID</label>
+
+                <div class="search-box">
+                    <input type="text" id="patientId"
+                        placeholder="Enter Patient ID">
+
+                    <button type="button">Search Patient</button>
+                </div>
+
+                <p class="note">
+                    QR code scanning can also be integrated here.
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- Patient Verification -->
+        <section class="section" id="verification">
+
+            <h2>Patient Verification</h2>
+
+            <div class="content-card">
+
+                <p>Patient information will appear after successful identification.</p>
+
+                <div class="patient-details">
+                    <p><strong>Patient Name:</strong> Not available</p>
+                    <p><strong>Patient ID:</strong> Not available</p>
+                    <p><strong>Mobile Number:</strong> Not available</p>
+                    <p><strong>Consent Status:</strong> Not verified</p>
+                </div>
+
+                <button type="button" class="secondary-btn">
+                    Verify Patient
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- Doctor Assignment -->
+        <section class="section" id="assignment">
+
+            <h2>Doctor Assignment</h2>
+
+            <div class="content-card">
+
+                <label for="doctor">Select Doctor</label>
+
+                <select id="doctor">
+                    <option value="">Select a Doctor</option>
+                    <option value="doctor1">Doctor 1</option>
+                    <option value="doctor2">Doctor 2</option>
+                    <option value="doctor3">Doctor 3</option>
+                </select>
+
+                <button type="button">Assign Doctor</button>
+
+            </div>
+
+        </section>
+
+        <!-- Visit Status -->
+        <section class="section" id="visits">
+
+            <h2>Patient Visit Status</h2>
+
+            <div class="content-card">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Patient ID</th>
+                            <th>Patient Name</th>
+                            <th>Assigned Doctor</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td colspan="4">No patient visits available.</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </div>
+
+        </section>
+
+        <footer>
+            <p>© 2026 AYUSH – Connected Healthcare</p>
+        </footer>
+
+    </main>
+
+</body>
+</html>
