@@ -93,6 +93,7 @@ class PatientApiTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["token_type"], "Bearer")
+        self.assertEqual(response.get_json()["role"], "doctor")
         self.assertTrue(response.get_json()["access_token"])
 
     def test_qr_rotation_invalidates_the_previous_token(self):

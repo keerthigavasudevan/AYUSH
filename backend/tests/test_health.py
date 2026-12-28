@@ -20,6 +20,20 @@ class HealthEndpointTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json(), {"status": "ok"})
 
+    def test_allowed_frontend_origin_passes_cors_preflight(self):
+        response = self.client.options(
+            "/api/v1/auth/login",
+            headers={
+                "Origin": "http://localhost:5500",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+
+        self.assertEqual(response.headers["Access-Control-Allow-Origin"], "http://localhost:5500")
+        self.assertIn("POST", response.headers["Access-Control-Allow-Methods"])
+        self.assertIn("Content-Type", response.headers["Access-Control-Allow-Headers"])
+
     def test_application_requires_an_explicit_database_url(self):
         with self.assertRaisesRegex(RuntimeError, "DATABASE_URL is required"):
             create_app(

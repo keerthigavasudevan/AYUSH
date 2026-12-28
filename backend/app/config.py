@@ -12,3 +12,7 @@ class Config:
     CARRIER_ADAPTER = os.environ.get("CARRIER_ADAPTER", "simulated")
     NOTIFICATION_WEBHOOK_URL = os.environ.get("NOTIFICATION_WEBHOOK_URL")
     CARRIER_WEBHOOK_URL = os.environ.get("CARRIER_WEBHOOK_URL")
+    CORS_ALLOWED_ORIGINS = os.environ.get(
+        "CORS_ALLOWED_ORIGINS",
+        "http://127.0.0.1:5500,http://localhost:5500",
+    )

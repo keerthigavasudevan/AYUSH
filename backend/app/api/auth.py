@@ -28,7 +28,13 @@ def login():
         return jsonify({"error": "invalid_credentials"}), 401
 
     token = create_access_token(identity=staff_user.id)
-    return jsonify({"access_token": token, "token_type": "Bearer"}), 200
+    return jsonify(
+        {
+            "access_token": token,
+            "token_type": "Bearer",
+            "role": staff_user.role,
+        }
+    ), 200
 
 
 @auth_blueprint.post("/auth/guardian/login")
