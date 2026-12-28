@@ -10,6 +10,8 @@
 
     <link rel="stylesheet" href="css/dashboard.css">
 </head>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="js/dashboard.js"></script>
 
 <body>
 
@@ -50,11 +52,10 @@
                     <h2>Patient Dashboard</h2>
                     <p>Your personal healthcare space</p>
                 </div>
-
-                <div class="patient-info">
-                    <div class="profile-circle">P</div>
-                    <span>Patient</span>
-                </div>
+<div class="patient-info">
+    <div class="profile-circle" id="profileInitial">P</div>
+    <span id="topPatientName">Patient</span>
+</div>
 
             </header>
 
@@ -65,7 +66,7 @@
                 <div>
                     <span class="welcome-label">WELCOME TO AYUSH</span>
 
-                    <h1>Hello, Patient! 👋</h1>
+                    <h1 id="welcomeName">Hello, Patient! 👋</h1>
 
                     <p>
                         Manage your health information and medical
@@ -123,9 +124,12 @@
                     </p>
 
                     <div class="qr-placeholder">
-                        <span>QR</span>
-                        <small>QR Code will appear here</small>
-                    </div>
+    <div id="patientQRCode"></div>
+    <small>Scan to identify patient</small>
+    <button type="button" id="downloadQR">
+    Download QR Code
+</button>
+</div>
 
                     <p class="qr-note">
                         Medical record access requires your consent
@@ -140,30 +144,36 @@
                     <h2>My Profile</h2>
 
                     <div class="profile-detail">
-                        <span>Full Name</span>
-                        <strong>Not added</strong>
-                    </div>
+    <span>Full Name</span>
+    <strong id="displayName">Not added</strong>
+</div>
 
-                    <div class="profile-detail">
-                        <span>Patient ID</span>
-                        <strong>Not added</strong>
-                    </div>
+<div class="profile-detail">
+    <span>Patient ID</span>
+    <strong id="displayPatientId">Not added</strong>
+</div>
 
-                    <div class="profile-detail">
-                        <span>Age</span>
-                        <strong>Not added</strong>
-                    </div>
+<div class="profile-detail">
+    <span>Age</span>
+    <strong id="displayAge">Not added</strong>
+</div>
 
-                    <div class="profile-detail">
-                        <span>Blood Group</span>
-                        <strong>Not added</strong>
-                    </div>
+<div class="profile-detail">
+    <span>Gender</span>
+    <strong id="displayGender">Not added</strong>
+</div>
 
-                    <a href="patient-profile.html" class="edit-profile">
-                        Complete / Edit Profile
-                    </a>
+<div class="profile-detail">
+    <span>Blood Group</span>
+    <strong id="displayBloodGroup">Not added</strong>
+</div>
 
-                </div>
+<div class="profile-detail">
+    <span>Mobile Number</span>
+    <strong id="displayMobile">Not added</strong>
+</div>
+
+                
 
             </section>
 
@@ -187,16 +197,41 @@
 
 
             <!-- Health Summary -->
-            <section class="dashboard-card records-section" id="summary">
+           <section class="dashboard-card records-section" id="medicalInfo">
 
-                <h2>My Health Summary</h2>
+    <h2>My Medical Information</h2>
 
-                <div class="empty-state">
-                    <span>🩺</span>
-                    <p>Your health summary will appear here after processing your medical information.</p>
-                </div>
+    <div class="profile-detail">
+        <span>Existing Medical Conditions</span>
+        <strong id="displayConditions">Not added</strong>
+    </div>
 
-            </section>
+    <div class="profile-detail">
+        <span>Known Allergies</span>
+        <strong id="displayAllergies">Not added</strong>
+    </div>
+
+    <div class="profile-detail">
+        <span>Previous Surgeries</span>
+        <strong id="displaySurgeries">Not added</strong>
+    </div>
+
+    <div class="profile-detail">
+        <span>Current Medications</span>
+        <strong id="displayMedications">Not added</strong>
+    </div>
+
+    <div class="profile-detail">
+        <span>Address</span>
+        <strong id="displayAddress">Not added</strong>
+    </div>
+
+    <div class="profile-detail">
+        <span>Emergency Contact</span>
+        <strong id="displayEmergency">Not added</strong>
+    </div>
+
+</section>
 
 
             <!-- Appointments -->
@@ -233,6 +268,8 @@
         </main>
 
     </div>
+
+    <script src="js/dashboard.js"></script>
 
 </body>
 </html>

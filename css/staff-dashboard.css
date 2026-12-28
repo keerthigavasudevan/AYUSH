@@ -297,3 +297,110 @@ footer {
         flex-direction: column;
     }
 }
+
+/* QR Scanner Styling */
+
+.qr-scanner-section {
+    margin-top: 25px;
+    padding: 20px;
+    background: #F4F8FC;
+    border-radius: 12px;
+}
+
+.qr-scanner-section h3 {
+    color: #17324D;
+    margin-bottom: 10px;
+}
+
+#reader {
+    width: 100%;
+    max-width: 350px;
+    margin: 20px auto;
+    border: 2px solid #20A89A;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#startScanner,
+#stopScanner {
+    padding: 10px 18px;
+    margin: 5px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#startScanner {
+    background: #1769AA;
+    color: white;
+}
+
+#stopScanner {
+    background: #E87955;
+    color: white;
+}
+
+#scanStatus {
+    margin-top: 12px;
+    color: #17324D;
+}
+
+/* Patient Verification Styling */
+
+.patient-details {
+    margin: 20px 0;
+    padding: 18px;
+    background: #F4F8FC;
+    border-radius: 10px;
+}
+
+.patient-details p {
+    margin: 12px 0;
+    color: #17324D;
+}
+
+.verification-actions {
+    margin-top: 20px;
+}
+
+#verificationMessage {
+    margin-top: 15px;
+    font-weight: 500;
+}
+
+/* Patient Check-in Confirmation */
+
+#checkin-confirmation .content-card {
+    padding: 25px;
+}
+
+#checkinPatientId {
+    display: block;
+    width: 100%;
+    max-width: 400px;
+    padding: 12px;
+    margin: 10px 0 20px;
+    border: 1px solid #D5E0EA;
+    border-radius: 7px;
+    background: #F4F8FC;
+    color: #17324D;
+}
+
+#checkInButton {
+    padding: 12px 22px;
+    background: #20A89A;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+#checkInButton:disabled {
+    background: #AAB8C5;
+    cursor: not-allowed;
+}
+
+#checkinMessage {
+    margin-top: 15px;
+    color: #17324D;
+}
