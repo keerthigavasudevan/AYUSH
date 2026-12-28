@@ -91,43 +91,121 @@
                 <label for="patientId">Patient ID</label>
 
                 <div class="search-box">
-                    <input type="text" id="patientId"
-                        placeholder="Enter Patient ID">
+                    <input
+                        type="text"
+                        id="patientId"
+                        placeholder="Enter Patient ID"
+                    >
 
                     <button type="button">Search Patient</button>
                 </div>
 
-                <p class="note">
-                    QR code scanning can also be integrated here.
-                </p>
+                <!-- QR Scanner -->
+                <div class="qr-scanner-section">
 
-            </div>
+                    <h3>Scan Patient QR Code</h3>
 
-        </section>
+                    <p>
+                        Ask the patient to show their AYUSH QR code.
+                    </p>
 
-        <!-- Patient Verification -->
-        <section class="section" id="verification">
+                    <div id="reader"></div>
 
-            <h2>Patient Verification</h2>
+                    <button type="button" id="startScanner">
+                        Start QR Scanner
+                    </button>
 
-            <div class="content-card">
+                    <button type="button" id="stopScanner">
+                        Stop Scanner
+                    </button>
 
-                <p>Patient information will appear after successful identification.</p>
+                    <p id="scanStatus">
+                        Scanner is not started.
+                    </p>
 
-                <div class="patient-details">
-                    <p><strong>Patient Name:</strong> Not available</p>
-                    <p><strong>Patient ID:</strong> Not available</p>
-                    <p><strong>Mobile Number:</strong> Not available</p>
-                    <p><strong>Consent Status:</strong> Not verified</p>
                 </div>
 
-                <button type="button" class="secondary-btn">
-                    Verify Patient
-                </button>
-
             </div>
 
         </section>
+
+        
+<!-- Patient Verification -->
+<section class="section" id="verification">
+
+    <h2>Patient Verification</h2>
+
+    <div class="content-card">
+
+        <p>Verify patient details before proceeding with check-in.</p>
+
+        <div class="patient-details">
+
+            <p>
+                <strong>Patient Name:</strong>
+                <span id="verifyPatientName">Not available</span>
+            </p>
+
+            <p>
+                <strong>Patient ID:</strong>
+                <span id="verifyPatientId">Not available</span>
+            </p>
+
+            <p>
+                <strong>Mobile Number:</strong>
+                <span id="verifyMobile">Not available</span>
+            </p>
+
+            <p>
+                <strong>Consent Status:</strong>
+                <span id="verifyConsent">Not verified</span>
+            </p>
+
+        </div>
+
+        <div class="verification-actions">
+
+            <button type="button" id="verifyPatientBtn" class="secondary-btn">
+                Verify Patient
+            </button>
+
+            <p id="verificationMessage"></p>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- Patient Check-in Confirmation -->
+<section class="section" id="checkin-confirmation">
+
+    <h2>Confirm Patient Check-in</h2>
+
+    <div class="content-card">
+
+        <p>Complete the patient check-in process after identity and consent verification.</p>
+
+        <label for="checkinPatientId">Patient ID</label>
+
+        <input
+            type="text"
+            id="checkinPatientId"
+            placeholder="Patient ID will appear here"
+            readonly
+        >
+
+        <button type="button" id="checkInButton" disabled>
+            Check In Patient
+        </button>
+
+        <p id="checkinMessage">
+            Patient verification is required before check-in.
+        </p>
+
+    </div>
+
+</section>
 
         <!-- Doctor Assignment -->
         <section class="section" id="assignment">
@@ -179,11 +257,16 @@
 
         </section>
 
+        <!-- Footer -->
         <footer>
             <p>© 2026 AYUSH – Connected Healthcare</p>
         </footer>
 
     </main>
+
+    <!-- JavaScript Files -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="js/staff-dashboard.js"></script>
 
 </body>
 </html>
