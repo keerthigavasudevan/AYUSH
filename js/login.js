@@ -40,6 +40,10 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
     }
 
     if (!response.ok) {
+        if (response.status === 503 && result.error === "database_unavailable") {
+            alert("Database unavailable. Check that MySQL is running and the backend database settings are correct.");
+            return;
+        }
         alert(result.error || "Login failed. Check your username and password.");
         return;
     }

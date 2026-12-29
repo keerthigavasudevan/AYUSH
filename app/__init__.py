@@ -44,7 +44,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     register_cli_commands(app)
 
-    frontend_root = Path(__file__).resolve().parents[2]
+    frontend_root = Path(__file__).resolve().parents[1]
     frontend_files = {
         "index.html",
         "login.html",

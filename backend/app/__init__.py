@@ -1,4 +1,7 @@
-from flask import Flask, request
+from pathlib import Path
+
+from flask import Flask, abort, jsonify, request, send_from_directory
+from sqlalchemy.exc import OperationalError
 
 from app.config import Config
 from app.extensions import db, jwt, migrate
@@ -51,5 +54,39 @@ def create_app(test_config: dict | None = None) -> Flask:
             )
             response.headers.add("Vary", "Origin")
         return response
+
+    @app.errorhandler(OperationalError)
+    def handle_database_error(error):
+        app.logger.exception("Database operation failed", exc_info=error)
+        return jsonify({"error": "database_unavailable"}), 503
+
+    frontend_root = Path(__file__).resolve().parents[2]
+    frontend_files = {
+        "index.html",
+        "login.html",
+        "patient-dashboard.html",
+        "patient-profile.html",
+        "doctor-dashboard.html",
+        "staff-dashboard.html",
+    }
+    frontend_dirs = ("css", "js", "images")
+
+    def serve_frontend(filename):
+        if filename not in frontend_files and not filename.startswith(
+            tuple(directory + "/" for directory in frontend_dirs)
+        ):
+            abort(404)
+        return send_from_directory(frontend_root, filename)
+
+    app.add_url_rule(
+        "/",
+        "frontend_index",
+        lambda: send_from_directory(frontend_root, "index.html"),
+    )
+    app.add_url_rule(
+        "/<path:filename>",
+        "frontend_file",
+        serve_frontend,
+    )
 
     return app

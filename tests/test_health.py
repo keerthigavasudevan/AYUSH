@@ -20,6 +20,15 @@ class HealthEndpointTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json(), {"status": "ok"})
 
+    def test_database_errors_from_api_return_json(self):
+        response = self.client.post(
+            "/api/v1/auth/login",
+            json={"username": "test-user", "password": "test-password"},
+        )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.get_json(), {"error": "database_unavailable"})
+
     def test_application_requires_an_explicit_database_url(self):
         with self.assertRaisesRegex(RuntimeError, "DATABASE_URL is required"):
             create_app(
