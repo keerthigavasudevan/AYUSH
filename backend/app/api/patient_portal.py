@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 from datetime import datetime, timezone
 
 from flask import Blueprint, g, jsonify, request
@@ -15,6 +17,10 @@ from app.models import (
 from app.security import patient_required
 
 patient_portal_blueprint = Blueprint("patient_portal", __name__)
+
+
+def _token_digest(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 @patient_portal_blueprint.get("/patient/profile")
@@ -38,6 +44,16 @@ def patient_profile():
             "emergency_contact_mobile": patient.emergency_contact_mobile,
         }
     ), 200
+
+
+@patient_portal_blueprint.post("/patient/qr-token")
+@patient_required
+def patient_qr_token():
+    patient = g.current_patient
+    qr_token = secrets.token_urlsafe(32)
+    patient.qr_token_hash = _token_digest(qr_token)
+    db.session.commit()
+    return jsonify({"qr_token": qr_token}), 200
 
 
 @patient_portal_blueprint.get("/patient/refills")
