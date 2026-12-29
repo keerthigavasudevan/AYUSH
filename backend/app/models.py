@@ -37,13 +37,23 @@ class Patient(db.Model):
     portal_username = db.Column(db.String(80), nullable=True, unique=True)
     portal_password_hash = db.Column(db.String(255), nullable=True)
     portal_active = db.Column(db.Boolean, nullable=False, default=False)
+    gender = db.Column(db.String(30), nullable=True)
+    mobile = db.Column(db.String(20), nullable=True, unique=True)
+    blood_group = db.Column(db.String(10), nullable=True)
+    address = db.Column(db.Text, nullable=True)
+    existing_conditions = db.Column(db.Text, nullable=True)
+    allergies = db.Column(db.Text, nullable=True)
+    previous_surgeries = db.Column(db.Text, nullable=True)
+    current_medications = db.Column(db.Text, nullable=True)
+    emergency_contact_name = db.Column(db.String(160), nullable=True)
+    emergency_contact_mobile = db.Column(db.String(20), nullable=True)
     created_at = db.Column(
         db.DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )
     created_by = db.Column(
-        db.String(36), db.ForeignKey("staff_users.id"), nullable=False
+        db.String(36), db.ForeignKey("staff_users.id"), nullable=True
     )
 
 

@@ -26,6 +26,16 @@ def patient_profile():
             "patient_id": patient.id,
             "full_name": patient.full_name,
             "date_of_birth": patient.date_of_birth.isoformat(),
+            "gender": patient.gender,
+            "mobile": patient.mobile,
+            "blood_group": patient.blood_group,
+            "address": patient.address,
+            "existing_conditions": patient.existing_conditions,
+            "allergies": patient.allergies,
+            "previous_surgeries": patient.previous_surgeries,
+            "current_medications": patient.current_medications,
+            "emergency_contact_name": patient.emergency_contact_name,
+            "emergency_contact_mobile": patient.emergency_contact_mobile,
         }
     ), 200
 
