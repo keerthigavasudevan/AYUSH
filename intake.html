@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AYUSH | Voice</title>
+<style>
+  body { margin:0; min-height:100vh; text-align:center; font-family:sans-serif; color:#fff;
+         background:linear-gradient(135deg,#4527a0,#1565c0,#00796b); }
+  .card { max-width:600px; margin:auto; padding:24px; }
+  #icon { font-size:90px; }
+  h1 { font-size:32px; }
+  button { border:0; border-radius:50px; font-size:26px; padding:16px 28px; margin:8px; cursor:pointer; color:#111; }
+  [hidden] { display:none; }
+  #mic { width:170px; height:170px; border-radius:50%; font-size:75px; background:#ffcc00; }
+  #mic.on { background:#ff4d4d; box-shadow:0 0 0 20px rgba(255,77,77,.35); }
+  #yes, #start { background:#4cd964; } #no { background:#ff8a80; }
+  #heard { font-size:24px; }
+  #warning { font-size:26px; background:#c62828; border-radius:16px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="icon">👩‍⚕️</div>
+  <h1 id="question">வணக்கம்! பச்சை பட்டனை தொடுங்க</h1>
+  <button id="start">▶️ ஆரம்பிக்கலாம்</button>
+  <div id="controls" hidden>
+    <button id="mic">🎤</button>
+    <div><button id="yes">👍 ஆமா</button><button id="no">👎 இல்ல</button></div>
+    <button id="again">🔊 மறுபடி கேளு</button>
+  </div>
+  <p id="heard"></p>
+  <p id="warning"></p>
+</div>
+
+<script>
+const q = (icon, text, yn, danger) => ({ icon, text, yn, danger });
+const rules = [
+  { match:/\bbp\b|pressure|பிபி|பீபி|பி பி|அழுத்தம்|பிரஷர்|பிரசர்/i, list:[
+    q("📅","பி.பி எவ்வளவு நாளா இருக்கு?"),
+    q("💊","பி.பி மாத்திரை தினமும் சாப்பிடுறீங்களா?", true),
+    q("🩺","கடைசியா பார்த்த பி.பி அளவு என்ன?"),
+    q("❤️","நெஞ்சு வலி இருக்கா?", true, true),
+    q("😮‍💨","மூச்சு விட கஷ்டமா இருக்கா?", true, true),
+    q("🤕","தலை ரொம்ப வலிக்குதா?", true, true),
+    q("😵","தலை சுத்தல் இருக்கா?", true, true),
+    q("👁️","கண் பார்வை மங்கலா இருக்கா?", true, true),
+    q("✋","ஒரு பக்கம் கை, கால் மரத்து போகுதா? பேச கஷ்டமா இருக்கா?", true, true),
+    q("🤮","வாந்தி இல்ல குழப்பமா இருக்கா?", true, true)] },
+  { match:/sugar|diabet|சுகர்|சர்க்கரை/i, list:[
+    q("📅","சுகர் எவ்வளவு நாளா இருக்கு?"),
+    q("💊","சுகர் மாத்திரை இல்ல ஊசி போடுறீங்களா?", true)] },
+  { match:/fever|காய்ச்சல்|ஜுரம்|ஜூரம்/i, list:[
+    q("🌡️","காய்ச்சல் எத்தனை நாளா இருக்கு?"),
+    q("🤧","இருமல் இல்ல சளி இருக்கா?", true)] },
+  { match:/head|தலை\s*வலி/i, list:[
+    q("🤕","தலைவலி எத்தனை நாளா இருக்கு?"),
+    q("😵","தலை சுத்தல் இருக்கா?", true)] },
+  { match:/stomach|வயிறு|வயித்து/i, list:[
+    q("📍","வயித்துல எந்த இடத்துல வலி?"),
+    q("🤮","வாந்தி இல்ல பேதி இருக்கா?", true)] },
+  { match:/knee|joint|மூட்டு|முட்டி|கால்\s*வலி/i, list:[
+    q("🦵","எந்த மூட்டுல வலி?"),
+    q("🚶","நடக்க கஷ்டமா இருக்கா?", true)] }
+];
+const general = [
+  q("📅","இந்த பிரச்சனை எவ்வளவு நாளா இருக்கு?"),
+  q("💊","இப்போ ஏதாவது மாத்திரை சாப்பிடுறீங்களா?", true),
+  q("⚠️","எந்த மருந்தாவது உங்களுக்கு ஒத்துக்காதா?", true),
+  q("🏥","இதுக்கு முன்னாடி ஆபரேஷன் பண்ணி இருக்கீங்களா?", true),
+  q("💬","டாக்டர் கிட்ட வேற ஏதாவது சொல்லணுமா?")
+];
+
+const $ = (id) => document.getElementById(id);
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let queue = [q("🤒","உங்களுக்கு என்ன பிரச்சனை?")];
+let first = true, rec = null, turn = 0, answers = [];
+
+function ask() {
+  const now = ++turn;
+  if (rec) rec.abort();
+  const item = queue[0];
+  $("icon").textContent = item.icon;
+  $("question").textContent = item.text;
+  $("yes").hidden = $("no").hidden = !item.yn;
+
+  speechSynthesis.cancel();
+  const voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith("ta"));
+  let started = false;
+  const go = () => { if (!started && now === turn) { started = true; listen(); } };
+  if (!voice) return setTimeout(go, 1500);
+  const speech = new SpeechSynthesisUtterance(item.text);
+  speech.voice = voice;
+  speech.lang = voice.lang;
+  speech.rate = 0.85;
+  speech.onend = go;
+  speechSynthesis.speak(speech);
+  setTimeout(go, 10000);
+}
+
+function listen() {
+  if (!Recognition) return $("heard").textContent = "Chrome-ல திறங்க";
+  if (rec) rec.abort();
+  const now = turn;
+  rec = new Recognition();
+  rec.lang = "ta-IN";
+  rec.onstart = () => $("mic").classList.add("on");
+  rec.onend = () => $("mic").classList.remove("on");
+  rec.onresult = (e) => { if (now === turn) save(e.results[0][0].transcript); };
+  rec.onerror = (e) => {
+    if (e.error !== "aborted") $("heard").textContent = "🎤 தொட்டு மறுபடி சொல்லுங்க (" + e.error + ")";
+  };
+  rec.start();
+}
+
+function save(text) {
+  const item = queue.shift();
+  answers.push({ question:item.text, answer:text });
+  $("heard").textContent = "✅ " + text;
+
+  const saidNo = /^\s*(no\b|இல்ல|கிடையாது)/i.test(text);
+  if (/chest pain|நெஞ்சு.{0,5}வலி/i.test(text) && !item.danger || item.danger && !saidNo)
+    $("warning").textContent = "🚨 உடனே நர்ஸ் கிட்ட சொல்லுங்க!";
+
+  if (first) {
+    first = false;
+    const found = rules.filter((r) => r.match.test(text)).flatMap((r) => r.list);
+    queue = [...found, ...general];
+  }
+  turn++;
+  if (queue.length) { setTimeout(ask, 1200); return; }
+
+  sessionStorage.setItem("ayush_intake", JSON.stringify(answers));
+  $("icon").textContent = "🙏";
+  $("question").textContent = "நன்றி! டாக்டரை பாருங்க";
+  $("controls").hidden = true;
+}
+
+$("start").onclick = () => { $("start").hidden = true; $("controls").hidden = false; ask(); };
+$("mic").onclick = () => { speechSynthesis.cancel(); turn++; listen(); };
+$("again").onclick = ask;
+$("yes").onclick = () => { if (rec) rec.abort(); save("ஆமா"); };
+$("no").onclick = () => { if (rec) rec.abort(); save("இல்ல"); };
+speechSynthesis.getVoices();
+</script>
+</body>
+</html>

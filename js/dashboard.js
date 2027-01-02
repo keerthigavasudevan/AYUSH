@@ -1,16 +1,30 @@
+document.addEventListener("DOMContentLoaded", async function () {
+    const logoutLink = document.querySelector(".sidebar-bottom a");
+    if (logoutLink) {
+        logoutLink.addEventListener("click", function () {
+            sessionStorage.removeItem("ayush_token");
+            sessionStorage.removeItem("ayush_role");
+            sessionStorage.removeItem("ayushPatientProfile");
+        });
+    }
 
-document.addEventListener("DOMContentLoaded", function () {
-
-    // Get saved patient profile
+    let patient = null;
     const savedProfile = sessionStorage.getItem("ayushPatientProfile");
+    if (savedProfile) {
+        patient = JSON.parse(savedProfile);
+    }
 
-    if (!savedProfile) {
-        alert("Patient profile not found. Please complete your profile.");
-        window.location.href = "patient-profile.html";
+    // Check that the user has logged in as a patient
+    const token = sessionStorage.getItem("ayush_token");
+    const role = sessionStorage.getItem("ayush_role");
+
+    if (!token || role !== "patient") {
+        window.location.href = "login.html";
         return;
     }
 
-    const patient = JSON.parse(savedProfile);
+    // Start with an empty profile if none is saved
+    patient = patient || {};
 
 // Generate a temporary demo QR token
 let qrToken = sessionStorage.getItem("ayushDemoQrToken");

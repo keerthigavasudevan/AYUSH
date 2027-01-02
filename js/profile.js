@@ -1,39 +1,31 @@
-
-document.getElementById("patientProfileForm").addEventListener("submit", function (event) {
+document.getElementById("patientProfileForm").addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    // Get patient details
-    const patient = {
-        fullName: document.getElementById("fullName").value.trim(),
-        patientId: document.getElementById("patientId").value.trim(),
-        dob: document.getElementById("dob").value,
-        gender: document.getElementById("gender").value,
-        mobile: document.getElementById("mobile").value.trim(),
-        bloodGroup: document.getElementById("bloodGroup").value,
-        address: document.getElementById("address").value.trim(),
+    const ids = ["fullName", "patientId", "dob", "gender", "mobile", "bloodGroup", "address",
+        "conditions", "allergies", "surgeries", "medications", "emergencyName", "emergencyMobile"];
+    const patient = {};
+    ids.forEach((id) => patient[id] = document.getElementById(id).value.trim());
 
-        conditions: document.getElementById("conditions").value.trim(),
-        allergies: document.getElementById("allergies").value.trim(),
-        surgeries: document.getElementById("surgeries").value.trim(),
-        medications: document.getElementById("medications").value.trim(),
+    try {
+        const response = await fetch("http://127.0.0.1:5001/api/history", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + sessionStorage.getItem("ayush_token"),
+            },
+            body: JSON.stringify(patient),
+        });
+        const data = await response.json();
 
-        emergencyName: document.getElementById("emergencyName").value.trim(),
-        emergencyMobile: document.getElementById("emergencyMobile").value.trim()
-    };
+        if (!response.ok) {
+            alert(data.message);
+            return;
+        }
 
-    // Check date of birth
-    const today = new Date().toISOString().split("T")[0];
-
-    if (patient.dob > today) {
-        alert("Date of birth cannot be in the future.");
-        return;
+        sessionStorage.setItem("ayushPatientProfile", JSON.stringify(patient));
+        alert("Your profile has been saved successfully!");
+        window.location.href = "patient-dashboard.html";
+    } catch (error) {
+        alert("Could not save. Check that Flask is running.");
     }
-
-    // Temporary frontend demo storage
-    sessionStorage.setItem("ayushPatientProfile", JSON.stringify(patient));
-
-    alert("Your profile has been saved successfully!");
-
-    // Navigate to patient dashboard
-    window.location.href = "patient-dashboard.html";
 });
