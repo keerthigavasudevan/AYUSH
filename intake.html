@@ -36,6 +36,14 @@
 <script>
 const q = (icon, text, yn, danger) => ({ icon, text, yn, danger });
 const rules = [
+  { match:/infection|இன்ஃபெக்|இன்பெக்|தொற்று|புண்|சீழ்/i, list:[
+    q("📍","எங்க infection இருக்கு? புண், தொண்டை, இல்ல யூரின்?"),
+    q("📅","எத்தனை நாளா இருக்கு?"),
+    q("🌡️","காய்ச்சல் இல்ல குளிர் நடுக்கம் இருக்கா?", true),
+    q("😮‍💨","மூச்சு விட கஷ்டமா இருக்கா?", true, true),
+    q("💓","நெஞ்சு ரொம்ப வேகமா துடிக்குதா?", true, true),
+    q("😵","குழப்பமா இருக்கா? சரியா பேச முடியலையா?", true, true),
+    q("🚻","இன்னைக்கு யூரின் போகவே இல்லையா?", true, true)] },
   { match:/\bbp\b|pressure|பிபி|பீபி|பி பி|அழுத்தம்|பிரஷர்|பிரசர்/i, list:[
     q("📅","பி.பி எவ்வளவு நாளா இருக்கு?"),
     q("💊","பி.பி மாத்திரை தினமும் சாப்பிடுறீங்களா?", true),
@@ -50,13 +58,13 @@ const rules = [
   { match:/sugar|diabet|சுகர்|சர்க்கரை/i, list:[
     q("📅","சுகர் எவ்வளவு நாளா இருக்கு?"),
     q("💊","சுகர் மாத்திரை இல்ல ஊசி போடுறீங்களா?", true)] },
-  { match:/fever|காய்ச்சல்|ஜுரம்|ஜூரம்/i, list:[
+  { match:/fever|ஃபீவர்|பீவர்|காய்ச்சல்|ஜுரம்|ஜூரம்/i, list:[
     q("🌡️","காய்ச்சல் எத்தனை நாளா இருக்கு?"),
     q("🤧","இருமல் இல்ல சளி இருக்கா?", true)] },
-  { match:/head|தலை\s*வலி/i, list:[
+  { match:/head|ஹெட்|தலை\s*வலி|மண்டை\s*வலி/i, list:[
     q("🤕","தலைவலி எத்தனை நாளா இருக்கு?"),
     q("😵","தலை சுத்தல் இருக்கா?", true)] },
-  { match:/stomach|வயிறு|வயித்து/i, list:[
+  { match:/stomach|ஸ்டமக்|ஸ்டொமக்|வயிறு|வயித்து|வயிற்று/i, list:[
     q("📍","வயித்துல எந்த இடத்துல வலி?"),
     q("🤮","வாந்தி இல்ல பேதி இருக்கா?", true)] },
   { match:/knee|joint|மூட்டு|முட்டி|கால்\s*வலி/i, list:[
@@ -119,7 +127,7 @@ function save(text) {
   $("heard").textContent = "✅ " + text;
 
   const saidNo = /^\s*(no\b|இல்ல|கிடையாது)/i.test(text);
-  if (/chest pain|நெஞ்சு.{0,5}வலி/i.test(text) && !item.danger || item.danger && !saidNo)
+  if (/chest\s*pain|செஸ்ட்.{0,3}பெயின|(நெஞ்சு|நெஞ்சி|மார்பு).{0,8}வலி/i.test(text) && !item.danger || item.danger && !saidNo)
     $("warning").textContent = "🚨 உடனே நர்ஸ் கிட்ட சொல்லுங்க!";
 
   if (first) {
@@ -128,12 +136,40 @@ function save(text) {
     queue = [...found, ...general];
   }
   turn++;
-  if (queue.length) { setTimeout(ask, 1200); return; }
+  const urgent = $("warning").textContent !== "";
+  if (queue.length && !urgent) { setTimeout(ask, 1200); return; }
 
   sessionStorage.setItem("ayush_intake", JSON.stringify(answers));
-  $("icon").textContent = "🙏";
-  $("question").textContent = "நன்றி! டாக்டரை பாருங்க";
+  $("icon").textContent = urgent ? "🚨" : "🙏";
+  $("question").textContent = urgent ? "இப்பவே நர்ஸ் கிட்ட போங்க!" : "நன்றி! டாக்டரை பாருங்க";
   $("controls").hidden = true;
+  speak($("question").textContent);
+  sendAnswers();
+}
+
+function speak(text) {
+  speechSynthesis.cancel();
+  const voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith("ta"));
+  if (!voice) return;
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.voice = voice;
+  speech.lang = voice.lang;
+  speechSynthesis.speak(speech);
+}
+
+async function sendAnswers() {
+  try {
+    const response = await fetch("http://127.0.0.1:5001/api/intake", {
+      method: "POST",
+      headers: { "Content-Type": "application/json",
+                 "Authorization": "Bearer " + sessionStorage.getItem("ayush_token") },
+      body: JSON.stringify({ answers, urgent: $("warning").textContent !== "" }),
+    });
+    const data = await response.json();
+    $("heard").textContent = (response.ok ? "✅ " : "❌ ") + data.message;
+  } catch (error) {
+    $("heard").textContent = "❌ Not saved. Check Flask.";
+  }
 }
 
 $("start").onclick = () => { $("start").hidden = true; $("controls").hidden = false; ask(); };
@@ -143,5 +179,46 @@ $("yes").onclick = () => { if (rec) rec.abort(); save("ஆமா"); };
 $("no").onclick = () => { if (rec) rec.abort(); save("இல்ல"); };
 speechSynthesis.getVoices();
 </script>
+<script>
+// Picture buttons for the first question, and "is this right?" after voice
+const saveNow = save, askNow = ask;
+const box = document.createElement("div");
+box.hidden = true;
+box.innerHTML = '<button id="ok">✅ சரி</button><button id="retry">🔁 திரும்ப சொல்றேன்</button>';
+const pics = document.createElement("div");
+$("controls").append(box, pics);
+let pending = "";
+
+function accept(text) {
+  box.hidden = pics.hidden = true;
+  speechSynthesis.cancel();
+  if (rec) rec.abort();
+  saveNow(text);
+}
+
+[["🩺 பி.பி","பிபி"], ["🍬 சுகர்","சுகர்"], ["🌡️ காய்ச்சல்","காய்ச்சல்"],
+ ["🤕 தலைவலி","தலைவலி"], ["🤢 வயிறு","வயிறு வலி"], ["🦵 மூட்டு","மூட்டு வலி"]]
+  .forEach(([label, word]) => {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.style.background = "#fff";
+    button.onclick = () => accept(word);
+    pics.append(button);
+  });
+
+save = (text) => {
+  pending = text;
+  $("heard").textContent = "நீங்க சொன்னது: " + text;
+  box.hidden = false;
+  speak(text + ". சரியா?");
+};
+ask = () => { box.hidden = true; pics.hidden = !first; askNow(); };
+
+$("ok").onclick = () => accept(pending);
+$("retry").onclick = () => { box.hidden = true; speechSynthesis.cancel(); turn++; listen(); };
+$("yes").onclick = () => accept("ஆமா");
+$("no").onclick = () => accept("இல்ல");
+</script>
+<p style="text-align:center">v3</p>
 </body>
 </html>
